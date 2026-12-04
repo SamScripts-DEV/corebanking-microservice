@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: account-service
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+
+server:
+  port: 8082
