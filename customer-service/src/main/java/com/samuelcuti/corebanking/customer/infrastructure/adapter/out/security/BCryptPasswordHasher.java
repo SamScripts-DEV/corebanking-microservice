@@ -5,7 +5,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 
 @Component
-public final class BCryptPasswordHasher implements PasswordHasher {
+final class BCryptPasswordHasher implements PasswordHasher {
 
   private static final int STRENGTH = 10;
 
