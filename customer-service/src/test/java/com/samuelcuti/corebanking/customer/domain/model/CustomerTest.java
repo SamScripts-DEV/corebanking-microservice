@@ -176,6 +176,13 @@ class CustomerTest {
   }
 
   @Test
+  void customerIsNotEqualToObjectOfAnotherType() {
+    Customer customer = aCustomer().build();
+
+    assertThat(customer).isNotEqualTo(customer.identification());
+  }
+
+  @Test
   void hashCodeIsTheSameRegardlessOfState() {
     Customer activeJoseLema = aCustomer().build();
     Customer inactiveJoseLema = inactiveCustomer();
