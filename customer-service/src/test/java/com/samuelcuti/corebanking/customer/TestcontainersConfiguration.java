@@ -1,28 +1,23 @@
 package com.samuelcuti.corebanking.customer;
 
+import java.time.Duration;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.testcontainers.kafka.KafkaContainer;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 @TestConfiguration(proxyBeanMethods = false)
+@Import(PostgresTestcontainersConfiguration.class)
 final class TestcontainersConfiguration {
 
-  private static final DockerImageName POSTGRES_IMAGE =
-      DockerImageName.parse("postgres:18.7-alpine");
   private static final DockerImageName KAFKA_IMAGE = DockerImageName.parse("apache/kafka:4.2.2");
-
-  @Bean
-  @ServiceConnection
-  PostgreSQLContainer postgresContainer() {
-    return new PostgreSQLContainer(POSTGRES_IMAGE);
-  }
+  private static final Duration KAFKA_STARTUP_TIMEOUT = Duration.ofMinutes(3);
 
   @Bean
   @ServiceConnection
   KafkaContainer kafkaContainer() {
-    return new KafkaContainer(KAFKA_IMAGE);
+    return new KafkaContainer(KAFKA_IMAGE).withStartupTimeout(KAFKA_STARTUP_TIMEOUT);
   }
 }
