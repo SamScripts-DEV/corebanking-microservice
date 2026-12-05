@@ -16,15 +16,34 @@ public final class CustomerTestBuilder {
   public static final String MARIANELA_MONTALVO_IDENTIFICATION = "1712345675";
   public static final String MARIANELA_MONTALVO_ADDRESS = "Amazonas y NNUU";
   public static final String MARIANELA_MONTALVO_PHONE = "097548965";
+  public static final String MARIANELA_MONTALVO_PASSWORD_HASH =
+      "$2a$10$MarianelaFakeSalt12345MarianelaFakeHashNotARealBcrypt";
   public static final String JUAN_OSORIO_IDENTIFICATION = "1723456784";
 
+  private String name = JOSE_LEMA_NAME;
+  private Gender gender = JOSE_LEMA_GENDER;
   private int age = JOSE_LEMA_AGE;
   private String identification = JOSE_LEMA_IDENTIFICATION;
+  private String address = JOSE_LEMA_ADDRESS;
+  private String phone = JOSE_LEMA_PHONE;
+  private String passwordHash = JOSE_LEMA_PASSWORD_HASH;
 
   private CustomerTestBuilder() {}
 
   public static CustomerTestBuilder aCustomer() {
     return new CustomerTestBuilder();
+  }
+
+  public static CustomerTestBuilder aMarianelaMontalvo() {
+    CustomerTestBuilder builder = new CustomerTestBuilder();
+    builder.name = MARIANELA_MONTALVO_NAME;
+    builder.gender = MARIANELA_MONTALVO_GENDER;
+    builder.age = MARIANELA_MONTALVO_AGE;
+    builder.identification = MARIANELA_MONTALVO_IDENTIFICATION;
+    builder.address = MARIANELA_MONTALVO_ADDRESS;
+    builder.phone = MARIANELA_MONTALVO_PHONE;
+    builder.passwordHash = MARIANELA_MONTALVO_PASSWORD_HASH;
+    return builder;
   }
 
   public CustomerTestBuilder withAge(int age) {
@@ -39,12 +58,6 @@ public final class CustomerTestBuilder {
 
   public Customer build() {
     return Customer.register(
-        JOSE_LEMA_NAME,
-        JOSE_LEMA_GENDER,
-        age,
-        new Identification(identification),
-        JOSE_LEMA_ADDRESS,
-        JOSE_LEMA_PHONE,
-        JOSE_LEMA_PASSWORD_HASH);
+        name, gender, age, new Identification(identification), address, phone, passwordHash);
   }
 }

@@ -15,6 +15,7 @@ import static com.samuelcuti.corebanking.customer.domain.model.CustomerTestBuild
 import static com.samuelcuti.corebanking.customer.domain.model.CustomerTestBuilder.MARIANELA_MONTALVO_NAME;
 import static com.samuelcuti.corebanking.customer.domain.model.CustomerTestBuilder.MARIANELA_MONTALVO_PHONE;
 import static com.samuelcuti.corebanking.customer.domain.model.CustomerTestBuilder.aCustomer;
+import static com.samuelcuti.corebanking.customer.domain.model.CustomerTestBuilder.aMarianelaMontalvo;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
@@ -133,8 +134,7 @@ class CustomerPersistenceAdapterTest {
   @Test
   void saveRejectsProfileUpdateToIdentificationOfAnotherCustomer() {
     customers.save(aCustomer().build());
-    Customer marianelaMontalvo =
-        customers.save(aCustomer().withIdentification(MARIANELA_MONTALVO_IDENTIFICATION).build());
+    Customer marianelaMontalvo = customers.save(aMarianelaMontalvo().build());
     marianelaMontalvo.updateProfile(
         MARIANELA_MONTALVO_NAME,
         MARIANELA_MONTALVO_GENDER,

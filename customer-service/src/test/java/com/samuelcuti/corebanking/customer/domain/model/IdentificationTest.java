@@ -1,6 +1,7 @@
 package com.samuelcuti.corebanking.customer.domain.model;
 
 import static com.samuelcuti.corebanking.customer.domain.model.CustomerTestBuilder.JOSE_LEMA_IDENTIFICATION;
+import static com.samuelcuti.corebanking.customer.domain.model.CustomerTestBuilder.JUAN_OSORIO_IDENTIFICATION;
 import static com.samuelcuti.corebanking.customer.domain.model.CustomerTestBuilder.MARIANELA_MONTALVO_IDENTIFICATION;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
@@ -14,7 +15,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 class IdentificationTest {
 
   private static final String INVALID_IDENTIFICATION_CODE = "INVALID_IDENTIFICATION";
-  private static final String JUAN_OSORIO_IDENTIFICATION = "1723456784";
   private static final String FIRST_PROVINCE = "0112345673";
   private static final String LAST_PROVINCE = "2412345676";
   private static final String FOREIGN_RESIDENTS_PROVINCE = "3012345678";
