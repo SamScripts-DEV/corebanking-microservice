@@ -154,8 +154,7 @@ class CustomerPersistenceAdapterTest {
   @Test
   void findAllReturnsRequestedPageSortedByInternalId() {
     Customer joseLema = customers.save(aCustomer().build());
-    Customer marianelaMontalvo =
-        customers.save(aCustomer().withIdentification(MARIANELA_MONTALVO_IDENTIFICATION).build());
+    Customer marianelaMontalvo = customers.save(aMarianelaMontalvo().build());
     customers.save(aCustomer().withIdentification(JUAN_OSORIO_IDENTIFICATION).build());
     entityManager.clear();
     Pageable firstPageByInternalId = PageRequest.of(FIRST_PAGE, PAGE_SIZE, Sort.by(INTERNAL_ID));
