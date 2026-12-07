@@ -46,6 +46,10 @@ public final class CustomerTestBuilder {
     return builder;
   }
 
+  public static String passwordHashOf(Customer customer) {
+    return customer.passwordHash();
+  }
+
   public CustomerTestBuilder withAge(int age) {
     this.age = age;
     return this;
