@@ -48,6 +48,7 @@ class CustomerPersistenceAdapterTest {
   private static final int FIRST_PAGE = 0;
   private static final int PAGE_SIZE = 2;
   private static final String INTERNAL_ID = "id";
+  private static final String IDENTIFICATION_NUMBER = "identification.number";
   private static final long STORED_CUSTOMERS = 3L;
   private static final int EXPECTED_PAGES = 2;
 
@@ -164,6 +165,20 @@ class CustomerPersistenceAdapterTest {
     assertThat(page.getContent()).containsExactly(joseLema, marianelaMontalvo);
     assertThat(page.getTotalElements()).isEqualTo(STORED_CUSTOMERS);
     assertThat(page.getTotalPages()).isEqualTo(EXPECTED_PAGES);
+  }
+
+  @Test
+  void findAllSortsByNestedIdentificationNumber() {
+    Customer marianelaMontalvo = customers.save(aMarianelaMontalvo().build());
+    Customer joseLema = customers.save(aCustomer().build());
+    entityManager.clear();
+    Pageable firstPageByIdentification =
+        PageRequest.of(
+            FIRST_PAGE, PAGE_SIZE, Sort.by(IDENTIFICATION_NUMBER).and(Sort.by(INTERNAL_ID)));
+
+    Page<Customer> page = customers.findAll(firstPageByIdentification);
+
+    assertThat(page.getContent()).containsExactly(joseLema, marianelaMontalvo);
   }
 
   private Object storedPasswordHashOf(Customer customer) {
