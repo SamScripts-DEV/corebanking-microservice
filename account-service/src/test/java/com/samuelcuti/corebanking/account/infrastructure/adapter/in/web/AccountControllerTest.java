@@ -17,7 +17,9 @@ import com.samuelcuti.corebanking.account.application.port.in.UpdateAccountComma
 import com.samuelcuti.corebanking.account.application.port.in.UpdateAccountUseCase;
 import com.samuelcuti.corebanking.account.domain.model.Account;
 import com.samuelcuti.corebanking.account.domain.model.AccountType;
+import io.micrometer.tracing.Tracer;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -146,6 +148,8 @@ class AccountControllerTest {
   @MockitoBean private ReplaceAccountUseCase replaceAccountUseCase;
   @MockitoBean private UpdateAccountUseCase updateAccountUseCase;
   @MockitoBean private DeactivateAccountUseCase deactivateAccountUseCase;
+  @MockitoBean private Clock clock;
+  @MockitoBean private Tracer tracer;
 
   @Autowired
   AccountControllerTest(MockMvcTester mvc) {
@@ -187,8 +191,8 @@ class AccountControllerTest {
             .content(JOSE_LEMA_OPENING_JSON)
             .exchange();
 
-    assertThat(result).hasStatus(HttpStatus.CREATED);
     assertThat(result)
+        .hasStatus(HttpStatus.CREATED)
         .bodyText()
         .contains(INITIAL_BALANCE_WITH_CENTS_JSON, AVAILABLE_BALANCE_WITH_CENTS_JSON);
   }

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import com.samuelcuti.corebanking.account.domain.model.AccountType;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.context.support.ResourceBundleMessageSource;
 
 class AccountTypeNamesTest {
 
@@ -24,6 +26,9 @@ class AccountTypeNamesTest {
   private static final String PLURAL_SUFFIX = "s";
   private static final String SPACE = " ";
   private static final int LAST_CHARACTER_LENGTH = 1;
+  private static final String MESSAGES_BASENAME = "messages";
+  private static final String TYPE_PATTERN_MESSAGE_CODE = "Pattern.type";
+  private static final String NON_LETTERS = "\\P{L}+";
 
   @ParameterizedTest
   @CsvSource({
@@ -54,6 +59,19 @@ class AccountTypeNamesTest {
     assertThatIllegalArgumentException()
         .isThrownBy(() -> AccountTypeNames.toAccountType(PLAZO_FIJO))
         .withMessageContaining(PLAZO_FIJO);
+  }
+
+  @Test
+  void typeValidationMessageListsExactlyTheAcceptedNames() {
+    ResourceBundleMessageSource messages = new ResourceBundleMessageSource();
+    messages.setBasename(MESSAGES_BASENAME);
+    messages.setDefaultEncoding(StandardCharsets.UTF_8.name());
+
+    String typeMessage = messages.getMessage(TYPE_PATTERN_MESSAGE_CODE, null, Locale.ROOT);
+
+    assertThat(typeMessage.split(NON_LETTERS))
+        .filteredOn(word -> ACCEPTED_NAMES.matcher(word).matches())
+        .containsExactlyInAnyOrderElementsOf(DOCUMENT_NAMES);
   }
 
   private static Stream<String> documentNamesAndTheirNearMisses() {
