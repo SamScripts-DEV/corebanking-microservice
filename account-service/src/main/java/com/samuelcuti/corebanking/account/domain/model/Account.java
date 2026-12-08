@@ -2,6 +2,7 @@ package com.samuelcuti.corebanking.account.domain.model;
 
 import com.samuelcuti.corebanking.account.domain.exception.AccountHasBalanceException;
 import com.samuelcuti.corebanking.account.domain.exception.AccountInactiveException;
+import com.samuelcuti.corebanking.account.domain.exception.InsufficientFundsException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -12,6 +13,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Instant;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -19,13 +21,13 @@ import java.util.regex.Pattern;
 @Table(name = "account")
 public class Account {
 
+  static final int MONEY_PRECISION = 15;
+  static final int MONEY_SCALE = 2;
   private static final int ACCOUNT_NUMBER_MIN_LENGTH = 6;
   private static final int ACCOUNT_NUMBER_MAX_LENGTH = 10;
   private static final Pattern ACCOUNT_NUMBER_FORMAT =
       Pattern.compile("\\d{" + ACCOUNT_NUMBER_MIN_LENGTH + "," + ACCOUNT_NUMBER_MAX_LENGTH + "}");
   private static final int TYPE_MAX_LENGTH = 8;
-  private static final int MONEY_PRECISION = 15;
-  private static final int MONEY_SCALE = 2;
   private static final int MONEY_INTEGER_DIGITS = MONEY_PRECISION - MONEY_SCALE;
   private static final String INVALID_ACCOUNT_NUMBER_MESSAGE =
       "Account number must have between %d and %d digits"
@@ -33,6 +35,11 @@ public class Account {
   private static final String INVALID_INITIAL_BALANCE_MESSAGE =
       "Initial balance must be zero or positive, with at most %d decimals and %d integer digits"
           .formatted(MONEY_SCALE, MONEY_INTEGER_DIGITS);
+  private static final String INVALID_TRANSACTION_AMOUNT_MESSAGE =
+      "Transaction amount must have at most %d decimals and %d integer digits"
+          .formatted(MONEY_SCALE, MONEY_INTEGER_DIGITS);
+  private static final String FOREIGN_TRANSACTION_MESSAGE =
+      "Transaction %s does not belong to account %s";
   private static final String MISSING_TYPE_MESSAGE = "Account type is required";
   private static final String MISSING_CUSTOMER_ID_MESSAGE = "Customer id is required";
 
@@ -110,6 +117,25 @@ public class Account {
     this.active = false;
   }
 
+  public Transaction apply(BigDecimal amount, Instant occurredAt) {
+    ensureActive();
+    TransactionType transactionType = TransactionType.fromSignedAmount(amount);
+    BigDecimal movement = toTransactionAmount(amount);
+    return book(
+        Transaction.post(this, transactionType, movement, projectBalance(movement), occurredAt));
+  }
+
+  public Transaction reverse(Transaction original, Instant occurredAt) {
+    ensureActive();
+    ensureOwns(original);
+    original.ensureReversible();
+    Transaction reversal =
+        Transaction.reversing(
+            this, original, projectBalance(original.compensatingAmount()), occurredAt);
+    original.markReversed();
+    return book(reversal);
+  }
+
   public String accountNumber() {
     return accountNumber;
   }
@@ -144,6 +170,26 @@ public class Account {
     }
   }
 
+  private void ensureOwns(Transaction transaction) {
+    if (!transaction.belongsTo(this)) {
+      throw new IllegalArgumentException(
+          FOREIGN_TRANSACTION_MESSAGE.formatted(transaction.transactionId(), accountNumber));
+    }
+  }
+
+  private BigDecimal projectBalance(BigDecimal movement) {
+    BigDecimal projected = availableBalance.add(movement);
+    if (projected.compareTo(BigDecimal.ZERO) < 0) {
+      throw new InsufficientFundsException();
+    }
+    return projected;
+  }
+
+  private Transaction book(Transaction transaction) {
+    this.availableBalance = transaction.balanceAfter();
+    return transaction;
+  }
+
   private boolean hasBalance() {
     return availableBalance.compareTo(BigDecimal.ZERO) != 0;
   }
@@ -169,10 +215,19 @@ public class Account {
     return amount.setScale(MONEY_SCALE, RoundingMode.UNNECESSARY);
   }
 
+  private static BigDecimal toTransactionAmount(BigDecimal amount) {
+    if (!fitsMoneyColumn(amount)) {
+      throw new IllegalArgumentException(INVALID_TRANSACTION_AMOUNT_MESSAGE);
+    }
+    return amount.setScale(MONEY_SCALE, RoundingMode.UNNECESSARY);
+  }
+
   private static boolean isStorableNonNegativeMoney(BigDecimal amount) {
-    return amount != null
-        && amount.compareTo(BigDecimal.ZERO) >= 0
-        && amount.stripTrailingZeros().scale() <= MONEY_SCALE
+    return amount != null && amount.compareTo(BigDecimal.ZERO) >= 0 && fitsMoneyColumn(amount);
+  }
+
+  private static boolean fitsMoneyColumn(BigDecimal amount) {
+    return amount.stripTrailingZeros().scale() <= MONEY_SCALE
         && amount.precision() - amount.scale() <= MONEY_INTEGER_DIGITS;
   }
 

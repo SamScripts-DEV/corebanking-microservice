@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import com.samuelcuti.corebanking.account.domain.exception.AccountHasBalanceException;
 import com.samuelcuti.corebanking.account.domain.exception.AccountInactiveException;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -46,6 +47,8 @@ class AccountTest {
   private static final String ACCOUNT_HAS_BALANCE_CODE = "ACCOUNT_HAS_BALANCE";
   private static final String ACCOUNT_INACTIVE_CODE = "ACCOUNT_INACTIVE";
   private static final String TAMPERED_ARGUMENT = "000000";
+  private static final Instant MOVEMENT_TIME = Instant.parse("2026-02-10T14:30:00Z");
+  private static final BigDecimal JOSE_LEMA_BALANCE_AFTER_575_WITHDRAWAL = new BigDecimal("1425");
 
   @Test
   void openCreatesActiveAccountWithAvailableBalanceEqualToInitialBalance() {
@@ -230,6 +233,18 @@ class AccountTest {
     assertThat(account.availableBalance())
         .isEqualByComparingTo(JOSE_LEMA_BALANCE_AFTER_WITHDRAWAL)
         .hasScaleOf(MONEY_SCALE);
+  }
+
+  @Test
+  void changeInitialBalanceToSameAmountKeepsAvailableBalance() {
+    Account account = joseLemaSavings();
+    account.apply(NEGATIVE_AMOUNT, MOVEMENT_TIME);
+
+    account.changeInitialBalance(JOSE_LEMA_INITIAL_BALANCE);
+
+    assertThat(account.initialBalance()).isEqualByComparingTo(JOSE_LEMA_INITIAL_BALANCE);
+    assertThat(account.availableBalance())
+        .isEqualByComparingTo(JOSE_LEMA_BALANCE_AFTER_575_WITHDRAWAL);
   }
 
   @Test
