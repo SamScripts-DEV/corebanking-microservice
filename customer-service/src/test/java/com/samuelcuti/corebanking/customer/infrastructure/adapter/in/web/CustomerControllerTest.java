@@ -27,6 +27,8 @@ import com.samuelcuti.corebanking.customer.application.port.in.ReplaceCustomerUs
 import com.samuelcuti.corebanking.customer.application.port.in.UpdateCustomerCommand;
 import com.samuelcuti.corebanking.customer.application.port.in.UpdateCustomerUseCase;
 import com.samuelcuti.corebanking.customer.domain.model.Customer;
+import io.micrometer.tracing.Tracer;
+import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -139,6 +141,8 @@ class CustomerControllerTest {
   @MockitoBean private ReplaceCustomerUseCase replaceCustomerUseCase;
   @MockitoBean private UpdateCustomerUseCase updateCustomerUseCase;
   @MockitoBean private DeactivateCustomerUseCase deactivateCustomerUseCase;
+  @MockitoBean private Clock clock;
+  @MockitoBean private Tracer tracer;
 
   @Autowired
   CustomerControllerTest(MockMvcTester mvc) {
