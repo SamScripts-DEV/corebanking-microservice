@@ -1,5 +1,6 @@
 package com.samuelcuti.corebanking.customer;
 
+import static com.tngtech.archunit.base.DescribedPredicate.describe;
 import static com.tngtech.archunit.base.DescribedPredicate.not;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
@@ -7,10 +8,14 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
 import static com.tngtech.archunit.library.Architectures.onionArchitecture;
 
+import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
+import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.RestController;
 
 @AnalyzeClasses(
@@ -33,6 +38,12 @@ class ArchitectureTest {
     "org.springframework.transaction.annotation..",
     "org.springframework.context.annotation.."
   };
+  private static final DescribedPredicate<JavaMethod> RETURN_A_DOMAIN_TYPE =
+      describe(
+          "return a domain type, even as a generic argument",
+          method ->
+              method.getReturnType().getAllInvolvedRawTypes().stream()
+                  .anyMatch(resideInAPackage(DOMAIN)));
 
   @ArchTest
   static final ArchRule portsAndAdaptersAreRespected =
@@ -81,7 +92,25 @@ class ArchitectureTest {
           .that()
           .areDeclaredInClassesThat()
           .areAnnotatedWith(RestController.class)
-          .should()
-          .haveRawReturnType(resideInAPackage(DOMAIN))
+          .should(ArchCondition.from(RETURN_A_DOMAIN_TYPE))
           .because("only DTO records leave through the API");
+
+  @ArchTest
+  static final ArchRule onlyApplicationServicesAreTransactionalClasses =
+      noClasses()
+          .that()
+          .resideOutsideOfPackage(APPLICATION_SERVICES)
+          .should()
+          .beAnnotatedWith(Transactional.class)
+          .because("application services own the transaction boundaries");
+
+  @ArchTest
+  static final ArchRule onlyApplicationServicesHaveTransactionalMethods =
+      noMethods()
+          .that()
+          .areDeclaredInClassesThat()
+          .resideOutsideOfPackage(APPLICATION_SERVICES)
+          .should()
+          .beAnnotatedWith(Transactional.class)
+          .because("application services own the transaction boundaries");
 }
