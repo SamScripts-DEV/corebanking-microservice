@@ -69,6 +69,18 @@ class OutboxEvent implements Persistable<UUID> {
     this.publishedAt = publishedAt;
   }
 
+  UUID aggregateId() {
+    return aggregateId;
+  }
+
+  String payload() {
+    return payload;
+  }
+
+  @Nullable String traceId() {
+    return traceId;
+  }
+
   @Override
   public UUID getId() {
     return id;

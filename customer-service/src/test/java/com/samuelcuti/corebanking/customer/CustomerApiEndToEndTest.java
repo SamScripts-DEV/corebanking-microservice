@@ -10,7 +10,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    properties = "corebanking.outbox.relay-enabled=false")
 @AutoConfigureRestTestClient
 @Import(PostgresTestcontainersConfiguration.class)
 class CustomerApiEndToEndTest {

@@ -9,6 +9,25 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      properties:
+        "[enable.idempotence]": true
+        "[max.block.ms]": 5000
+        "[request.timeout.ms]": 4000
+        "[delivery.timeout.ms]": 5000
+
+corebanking:
+  outbox:
+    topic: customer-events
+    relay-enabled: true
+    relay-interval: PT1S
+    batch-size: 100
+    send-timeout: PT6S
 
 server:
   port: 8081
