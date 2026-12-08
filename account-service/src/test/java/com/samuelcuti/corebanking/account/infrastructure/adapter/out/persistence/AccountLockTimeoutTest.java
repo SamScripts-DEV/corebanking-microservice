@@ -33,7 +33,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Import({
   PostgresTestcontainersConfiguration.class,
   AccountPersistenceAdapter.class,
-  CustomerSnapshotPersistenceAdapter.class
+  CustomerSnapshotPersistenceAdapter.class,
+  TransactionPersistenceAdapter.class
 })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @ExtendWith(OutputCaptureExtension.class)

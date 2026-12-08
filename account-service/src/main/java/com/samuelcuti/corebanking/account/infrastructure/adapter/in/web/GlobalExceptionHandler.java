@@ -8,6 +8,11 @@ import com.samuelcuti.corebanking.account.domain.exception.AccountNotFoundExcept
 import com.samuelcuti.corebanking.account.domain.exception.CustomerInactiveException;
 import com.samuelcuti.corebanking.account.domain.exception.CustomerNotSynchronizedException;
 import com.samuelcuti.corebanking.account.domain.exception.DomainException;
+import com.samuelcuti.corebanking.account.domain.exception.InitialBalanceLockedException;
+import com.samuelcuti.corebanking.account.domain.exception.InsufficientFundsException;
+import com.samuelcuti.corebanking.account.domain.exception.TransactionAlreadyReversedException;
+import com.samuelcuti.corebanking.account.domain.exception.TransactionNotFoundException;
+import com.samuelcuti.corebanking.account.domain.exception.TransactionNotReversibleException;
 import io.micrometer.tracing.Span;
 import io.micrometer.tracing.Tracer;
 import java.net.URI;
@@ -59,12 +64,17 @@ final class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     this.tracer = tracer;
   }
 
-  @ExceptionHandler(AccountNotFoundException.class)
-  ProblemDetail handleAccountNotFound(AccountNotFoundException exception) {
+  @ExceptionHandler({AccountNotFoundException.class, TransactionNotFoundException.class})
+  ProblemDetail handleNotFound(DomainException exception) {
     return domainProblem(HttpStatus.NOT_FOUND, exception);
   }
 
-  @ExceptionHandler({AccountAlreadyExistsException.class, AccountBusyException.class})
+  @ExceptionHandler({
+    AccountAlreadyExistsException.class,
+    AccountBusyException.class,
+    TransactionAlreadyReversedException.class,
+    TransactionNotReversibleException.class
+  })
   ProblemDetail handleConflict(DomainException exception) {
     return domainProblem(HttpStatus.CONFLICT, exception);
   }
@@ -73,21 +83,22 @@ final class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     AccountInactiveException.class,
     AccountHasBalanceException.class,
     CustomerInactiveException.class,
-    CustomerNotSynchronizedException.class
+    CustomerNotSynchronizedException.class,
+    InitialBalanceLockedException.class,
+    InsufficientFundsException.class
   })
   ProblemDetail handleUnprocessable(DomainException exception) {
     return domainProblem(HttpStatus.UNPROCESSABLE_CONTENT, exception);
   }
 
   @ExceptionHandler(UnsupportedSortPropertyException.class)
-  ProblemDetail handleUnsupportedSortProperty() {
+  ProblemDetail handleUnsupportedSortProperty(UnsupportedSortPropertyException exception) {
     ProblemDetail problem =
         validationProblem(
             List.of(
                 new InvalidField(
                     SORT_FIELD,
-                    message(
-                        UNSUPPORTED_SORT_PROPERTY, SortableAccountProperty.supportedApiNames()))));
+                    message(UNSUPPORTED_SORT_PROPERTY, exception.supportedProperties()))));
     complete(problem, VALIDATION_ERROR);
     return problem;
   }

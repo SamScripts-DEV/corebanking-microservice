@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import com.samuelcuti.corebanking.account.domain.exception.AccountHasBalanceException;
 import com.samuelcuti.corebanking.account.domain.exception.AccountInactiveException;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -30,6 +31,7 @@ class AccountTest {
   private static final String WITH_LETTER = "47875A";
   private static final String ARABIC_INDIC_DIGITS = "٤٧٨٧٥٨";
   private static final BigDecimal JOSE_LEMA_INITIAL_BALANCE = new BigDecimal("2000");
+  private static final BigDecimal JOSE_LEMA_INITIAL_BALANCE_WITH_CENTS = new BigDecimal("2000.00");
   private static final BigDecimal MARIANELA_MONTALVO_INITIAL_BALANCE = new BigDecimal("100");
   private static final BigDecimal JOSE_LEMA_BALANCE_AFTER_WITHDRAWAL = new BigDecimal("1425.5");
   private static final BigDecimal JUAN_OSORIO_DEPOSIT = new BigDecimal("150");
@@ -46,6 +48,8 @@ class AccountTest {
   private static final String ACCOUNT_HAS_BALANCE_CODE = "ACCOUNT_HAS_BALANCE";
   private static final String ACCOUNT_INACTIVE_CODE = "ACCOUNT_INACTIVE";
   private static final String TAMPERED_ARGUMENT = "000000";
+  private static final Instant MOVEMENT_TIME = Instant.parse("2026-02-10T14:30:00Z");
+  private static final BigDecimal JOSE_LEMA_BALANCE_AFTER_575_WITHDRAWAL = new BigDecimal("1425");
 
   @Test
   void openCreatesActiveAccountWithAvailableBalanceEqualToInitialBalance() {
@@ -233,6 +237,18 @@ class AccountTest {
   }
 
   @Test
+  void changeInitialBalanceToSameAmountKeepsAvailableBalance() {
+    Account account = joseLemaSavings();
+    account.apply(NEGATIVE_AMOUNT, MOVEMENT_TIME);
+
+    account.changeInitialBalance(JOSE_LEMA_INITIAL_BALANCE);
+
+    assertThat(account.initialBalance()).isEqualByComparingTo(JOSE_LEMA_INITIAL_BALANCE);
+    assertThat(account.availableBalance())
+        .isEqualByComparingTo(JOSE_LEMA_BALANCE_AFTER_575_WITHDRAWAL);
+  }
+
+  @Test
   void changeInitialBalanceRejectsNegativeAmountAndKeepsBothBalances() {
     Account account = joseLemaSavings();
 
@@ -309,6 +325,47 @@ class AccountTest {
   private static Account juanOsorioSavings() {
     return Account.open(
         JUAN_OSORIO_SAVINGS_NUMBER, AccountType.SAVINGS, BigDecimal.ZERO, JUAN_OSORIO_ID);
+  }
+
+  @Test
+  void sameInitialBalanceInAnotherScaleDoesNotDiffer() {
+    Account account = joseLemaSavings();
+
+    boolean differs = account.differsFromInitialBalance(JOSE_LEMA_INITIAL_BALANCE_WITH_CENTS);
+
+    assertThat(differs).isFalse();
+  }
+
+  @Test
+  void anotherInitialBalanceDiffers() {
+    Account account = joseLemaSavings();
+
+    boolean differs = account.differsFromInitialBalance(MARIANELA_MONTALVO_INITIAL_BALANCE);
+
+    assertThat(differs).isTrue();
+  }
+
+  @Test
+  void differsFromInitialBalanceFailsWhenAccountIsInactive() {
+    Account account = inactiveJuanOsorioSavings();
+
+    AccountInactiveException exception =
+        catchThrowableOfType(
+            AccountInactiveException.class,
+            () -> account.differsFromInitialBalance(JUAN_OSORIO_DEPOSIT));
+
+    assertThat(exception.errorCode()).isEqualTo(ACCOUNT_INACTIVE_CODE);
+    assertThat(exception.messageArguments()).containsExactly(JUAN_OSORIO_SAVINGS_NUMBER);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {NEGATIVE, THREE_DECIMALS})
+  void differsFromInitialBalanceRejectsCandidateThatCannotBeStored(BigDecimal candidate) {
+    Account account = joseLemaSavings();
+
+    assertThatIllegalArgumentException()
+        .isThrownBy(() -> account.differsFromInitialBalance(candidate))
+        .withMessageContaining(INVALID_INITIAL_BALANCE_MESSAGE);
   }
 
   private static Account inactiveJuanOsorioSavings() {

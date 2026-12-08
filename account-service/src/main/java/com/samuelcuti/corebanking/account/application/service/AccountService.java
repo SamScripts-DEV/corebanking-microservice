@@ -11,10 +11,13 @@ import com.samuelcuti.corebanking.account.application.port.in.UpdateAccountComma
 import com.samuelcuti.corebanking.account.application.port.in.UpdateAccountUseCase;
 import com.samuelcuti.corebanking.account.application.port.out.AccountRepository;
 import com.samuelcuti.corebanking.account.application.port.out.CustomerSnapshotRepository;
+import com.samuelcuti.corebanking.account.application.port.out.TransactionRepository;
 import com.samuelcuti.corebanking.account.domain.exception.AccountAlreadyExistsException;
 import com.samuelcuti.corebanking.account.domain.exception.AccountNotFoundException;
 import com.samuelcuti.corebanking.account.domain.exception.CustomerNotSynchronizedException;
+import com.samuelcuti.corebanking.account.domain.exception.InitialBalanceLockedException;
 import com.samuelcuti.corebanking.account.domain.model.Account;
+import java.math.BigDecimal;
 import java.util.UUID;
 import org.springframework.context.annotation.ProxyType;
 import org.springframework.context.annotation.Proxyable;
@@ -36,11 +39,15 @@ final class AccountService
 
   private final AccountRepository accountRepository;
   private final CustomerSnapshotRepository customerSnapshotRepository;
+  private final TransactionRepository transactionRepository;
 
   AccountService(
-      AccountRepository accountRepository, CustomerSnapshotRepository customerSnapshotRepository) {
+      AccountRepository accountRepository,
+      CustomerSnapshotRepository customerSnapshotRepository,
+      TransactionRepository transactionRepository) {
     this.accountRepository = accountRepository;
     this.customerSnapshotRepository = customerSnapshotRepository;
+    this.transactionRepository = transactionRepository;
   }
 
   @Override
@@ -72,7 +79,7 @@ final class AccountService
   public Account replace(ReplaceAccountCommand command) {
     Account account = findExistingLocked(command.accountNumber());
     account.changeType(command.type());
-    account.changeInitialBalance(command.initialBalance());
+    changeInitialBalance(account, command.initialBalance());
     return accountRepository.save(account);
   }
 
@@ -86,7 +93,7 @@ final class AccountService
       account.changeType(command.type());
     }
     if (command.initialBalance() != null) {
-      account.changeInitialBalance(command.initialBalance());
+      changeInitialBalance(account, command.initialBalance());
     }
     return accountRepository.save(account);
   }
@@ -112,6 +119,18 @@ final class AccountService
 
   private static boolean requestsChange(UpdateAccountCommand command) {
     return command.type() != null || command.initialBalance() != null;
+  }
+
+  private void changeInitialBalance(Account account, BigDecimal requestedInitialBalance) {
+    ensureInitialBalanceEditable(account, requestedInitialBalance);
+    account.changeInitialBalance(requestedInitialBalance);
+  }
+
+  private void ensureInitialBalanceEditable(Account account, BigDecimal requestedInitialBalance) {
+    if (account.differsFromInitialBalance(requestedInitialBalance)
+        && transactionRepository.existsByAccountNumber(account.accountNumber())) {
+      throw new InitialBalanceLockedException(account.accountNumber());
+    }
   }
 
   private void ensureCustomerCanOpenAccounts(UUID customerId) {

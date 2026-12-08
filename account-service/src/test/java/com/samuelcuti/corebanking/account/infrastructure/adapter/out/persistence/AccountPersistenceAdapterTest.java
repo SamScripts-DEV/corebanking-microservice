@@ -26,7 +26,8 @@ import org.springframework.data.domain.Sort;
 @Import({
   PostgresTestcontainersConfiguration.class,
   AccountPersistenceAdapter.class,
-  CustomerSnapshotPersistenceAdapter.class
+  CustomerSnapshotPersistenceAdapter.class,
+  TransactionPersistenceAdapter.class
 })
 class AccountPersistenceAdapterTest {
 
