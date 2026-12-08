@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 
 interface TransactionJpaRepository extends JpaRepository<Transaction, Long> {
 
+  @Query("select t from Transaction t join fetch t.account where t.transactionId = ?1")
   Optional<Transaction> findByTransactionId(UUID transactionId);
 
   @Query("select t.account.accountNumber from Transaction t where t.transactionId = ?1")

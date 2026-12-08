@@ -244,6 +244,16 @@ class TransactionPersistenceAdapterTest {
   }
 
   @Test
+  void findByTransactionIdReturnsTransactionWithAccountFetched() {
+    Transaction withdrawal = bookJoseLemaWithdrawalOf575();
+    flushAndClear();
+
+    Transaction found = transactions.findByTransactionId(withdrawal.transactionId()).orElseThrow();
+
+    assertThat(hasAccountLoaded(found)).isTrue();
+  }
+
+  @Test
   void findAllByAccountNumberReturnsOnlyThatAccountPagedByOccurrenceWithAccountFetched() {
     bookMovementsOfBothAccounts();
 

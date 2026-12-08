@@ -21,6 +21,7 @@ import com.samuelcuti.corebanking.account.domain.exception.AccountNotFoundExcept
 import com.samuelcuti.corebanking.account.domain.exception.CustomerInactiveException;
 import com.samuelcuti.corebanking.account.domain.exception.CustomerNotSynchronizedException;
 import com.samuelcuti.corebanking.account.domain.exception.DomainException;
+import com.samuelcuti.corebanking.account.domain.exception.InitialBalanceLockedException;
 import io.micrometer.tracing.Span;
 import io.micrometer.tracing.TraceContext;
 import io.micrometer.tracing.Tracer;
@@ -485,7 +486,27 @@ class GlobalExceptionHandlerTest {
             "customer-not-synchronized",
             "El cliente "
                 + JOSE_LEMA_ID
-                + " aún no está disponible para operar cuentas. Intente nuevamente en unos segundos"));
+                + " aún no está disponible para operar cuentas. Intente nuevamente en unos segundos"),
+        Arguments.of(
+            AccountOperation.REPLACE,
+            JOSE_LEMA_SAVINGS_NUMBER,
+            new InitialBalanceLockedException(JOSE_LEMA_SAVINGS_NUMBER),
+            HttpStatus.UNPROCESSABLE_CONTENT,
+            "INITIAL_BALANCE_LOCKED",
+            "initial-balance-locked",
+            "El saldo inicial de la cuenta "
+                + JOSE_LEMA_SAVINGS_NUMBER
+                + " no puede modificarse porque ya tiene movimientos"),
+        Arguments.of(
+            AccountOperation.UPDATE,
+            MARIANELA_MONTALVO_CHECKING_NUMBER,
+            new InitialBalanceLockedException(MARIANELA_MONTALVO_CHECKING_NUMBER),
+            HttpStatus.UNPROCESSABLE_CONTENT,
+            "INITIAL_BALANCE_LOCKED",
+            "initial-balance-locked",
+            "El saldo inicial de la cuenta "
+                + MARIANELA_MONTALVO_CHECKING_NUMBER
+                + " no puede modificarse porque ya tiene movimientos"));
   }
 
   private enum AccountOperation {

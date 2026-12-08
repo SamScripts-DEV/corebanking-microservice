@@ -411,6 +411,35 @@ class TransactionServiceTest {
   }
 
   @Nested
+  class Get {
+
+    @Test
+    void getReturnsStoredTransactionWithoutLockingAccountOrConsultingCustomer() {
+      Transaction withdrawal = joseLemaWithdrawalOn(joseLemaSavings());
+      when(transactionRepository.findByTransactionId(withdrawal.transactionId()))
+          .thenReturn(Optional.of(withdrawal));
+
+      Transaction found = transactionService.get(withdrawal.transactionId());
+
+      assertThat(found).isSameAs(withdrawal);
+      verifyNoInteractions(accountRepository, customerSnapshotRepository);
+    }
+
+    @Test
+    void getShouldFailWhenTransactionDoesNotExist() {
+      when(transactionRepository.findByTransactionId(UNKNOWN_TRANSACTION_ID))
+          .thenReturn(Optional.empty());
+
+      TransactionNotFoundException exception =
+          catchThrowableOfType(
+              TransactionNotFoundException.class,
+              () -> transactionService.get(UNKNOWN_TRANSACTION_ID));
+
+      assertTransactionNotFound(exception);
+    }
+  }
+
+  @Nested
   class Listing {
 
     @Test

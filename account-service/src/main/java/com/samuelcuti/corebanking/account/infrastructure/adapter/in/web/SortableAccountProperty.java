@@ -39,6 +39,6 @@ enum SortableAccountProperty {
     return Arrays.stream(values())
         .filter(property -> property.apiName.equals(apiName))
         .findFirst()
-        .orElseThrow(() -> new UnsupportedSortPropertyException(apiName));
+        .orElseThrow(() -> new UnsupportedSortPropertyException(apiName, supportedApiNames()));
   }
 }

@@ -2,6 +2,7 @@ package com.samuelcuti.corebanking.account.application.service;
 
 import com.samuelcuti.corebanking.account.application.port.in.CorrectTransactionCommand;
 import com.samuelcuti.corebanking.account.application.port.in.CorrectTransactionUseCase;
+import com.samuelcuti.corebanking.account.application.port.in.GetTransactionUseCase;
 import com.samuelcuti.corebanking.account.application.port.in.ListTransactionsUseCase;
 import com.samuelcuti.corebanking.account.application.port.in.RegisterTransactionCommand;
 import com.samuelcuti.corebanking.account.application.port.in.RegisterTransactionUseCase;
@@ -30,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 final class TransactionService
     implements RegisterTransactionUseCase,
+        GetTransactionUseCase,
         ListTransactionsUseCase,
         CorrectTransactionUseCase,
         ReverseTransactionUseCase {
@@ -57,6 +59,12 @@ final class TransactionService
     Transaction transaction = account.apply(command.amount(), now());
     accountRepository.save(account);
     return transactionRepository.save(transaction);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Transaction get(UUID transactionId) {
+    return findTransaction(transactionId);
   }
 
   @Override
