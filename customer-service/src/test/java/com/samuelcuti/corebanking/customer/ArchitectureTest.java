@@ -31,6 +31,8 @@ class ArchitectureTest {
   private static final String PERSISTENCE_ADAPTER =
       "..customer.infrastructure.adapter.out.persistence..";
   private static final String SECURITY_ADAPTER = "..customer.infrastructure.adapter.out.security..";
+  private static final String MESSAGING_ADAPTER =
+      "..customer.infrastructure.adapter.out.messaging..";
   private static final String SPRING = "org.springframework..";
   private static final String[] SPRING_ALLOWED_IN_APPLICATION = {
     "org.springframework.data.domain..",
@@ -53,6 +55,7 @@ class ArchitectureTest {
           .adapter("web", WEB_ADAPTER)
           .adapter("persistence", PERSISTENCE_ADAPTER)
           .adapter("security", SECURITY_ADAPTER)
+          .adapter("messaging", MESSAGING_ADAPTER)
           .withOptionalLayers(true)
           .because("D08: hexagonal architecture, adapters only talk to the core");
 

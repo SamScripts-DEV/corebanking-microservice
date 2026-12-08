@@ -9,6 +9,7 @@ import com.samuelcuti.corebanking.customer.application.port.in.ReplaceCustomerCo
 import com.samuelcuti.corebanking.customer.application.port.in.ReplaceCustomerUseCase;
 import com.samuelcuti.corebanking.customer.application.port.in.UpdateCustomerCommand;
 import com.samuelcuti.corebanking.customer.application.port.in.UpdateCustomerUseCase;
+import com.samuelcuti.corebanking.customer.application.port.out.CustomerEventPublisher;
 import com.samuelcuti.corebanking.customer.application.port.out.CustomerRepository;
 import com.samuelcuti.corebanking.customer.application.port.out.PasswordHasher;
 import com.samuelcuti.corebanking.customer.domain.exception.CustomerNotFoundException;
@@ -39,10 +40,15 @@ final class CustomerService
 
   private final CustomerRepository customerRepository;
   private final PasswordHasher passwordHasher;
+  private final CustomerEventPublisher customerEventPublisher;
 
-  CustomerService(CustomerRepository customerRepository, PasswordHasher passwordHasher) {
+  CustomerService(
+      CustomerRepository customerRepository,
+      PasswordHasher passwordHasher,
+      CustomerEventPublisher customerEventPublisher) {
     this.customerRepository = customerRepository;
     this.passwordHasher = passwordHasher;
+    this.customerEventPublisher = customerEventPublisher;
   }
 
   @Override
@@ -58,7 +64,9 @@ final class CustomerService
             command.address(),
             command.phone(),
             passwordHasher.hash(command.password()));
-    return customerRepository.save(customer);
+    Customer registered = customerRepository.save(customer);
+    customerEventPublisher.publishCreated(registered);
+    return registered;
   }
 
   @Override
@@ -85,7 +93,7 @@ final class CustomerService
         command.address(),
         command.phone());
     changePassword(customer, command.password());
-    return customerRepository.save(customer);
+    return saveAndPublishUpdated(customer);
   }
 
   @Override
@@ -102,14 +110,20 @@ final class CustomerService
     if (passwordChangeRequested) {
       changePassword(customer, command.password());
     }
-    return customerRepository.save(customer);
+    return saveAndPublishUpdated(customer);
   }
 
   @Override
   public void deactivate(UUID customerId) {
     Customer customer = findExisting(customerId);
     customer.deactivate();
-    customerRepository.save(customer);
+    customerEventPublisher.publishDeactivated(customerRepository.save(customer));
+  }
+
+  private Customer saveAndPublishUpdated(Customer customer) {
+    Customer saved = customerRepository.save(customer);
+    customerEventPublisher.publishUpdated(saved);
+    return saved;
   }
 
   private Customer findExisting(UUID customerId) {
