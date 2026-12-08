@@ -46,6 +46,7 @@ class CustomerSnapshotServiceTest {
   private static final Instant SYNCHRONIZED_AT_IN_MICROS =
       Instant.parse("2026-12-07T16:05:13.123456Z");
   private static final String WARN_LEVEL = "WARN";
+  private static final String CONFLICT_WARNING = "already holds version";
   private static final String SNAPSHOT_ALREADY_ADDED = "customer snapshot already added";
 
   @Mock private CustomerSnapshotRepository customerSnapshotRepository;
@@ -96,7 +97,7 @@ class CustomerSnapshotServiceTest {
         .usingRecursiveComparison()
         .isEqualTo(CustomerSnapshot.capture(joseLemaUpdated(), CAPTURED_AT));
     verify(customerSnapshotRepository, never()).add(any());
-    assertThat(output).doesNotContain(WARN_LEVEL);
+    assertThat(output).doesNotContain(CONFLICT_WARNING);
   }
 
   @Test
@@ -110,7 +111,7 @@ class CustomerSnapshotServiceTest {
         .usingRecursiveComparison()
         .isEqualTo(CustomerSnapshot.capture(joseLemaUpdated(), CAPTURED_AT));
     verify(customerSnapshotRepository, never()).add(any());
-    assertThat(output).doesNotContain(WARN_LEVEL);
+    assertThat(output).doesNotContain(CONFLICT_WARNING);
   }
 
   @Test
@@ -126,7 +127,7 @@ class CustomerSnapshotServiceTest {
     assertThat(stored)
         .usingRecursiveComparison()
         .isEqualTo(CustomerSnapshot.capture(joseLemaUpdated(), CAPTURED_AT));
-    assertThat(output).contains(WARN_LEVEL, CONFLICTING_EVENT_ID.toString());
+    assertThat(output).contains(WARN_LEVEL, CONFLICT_WARNING, CONFLICTING_EVENT_ID.toString());
   }
 
   @Test

@@ -7,6 +7,8 @@ spring:
       ddl-auto: validate
   kafka:
     bootstrap-servers: localhost:9092
+    admin:
+      fail-fast: true
     consumer:
       group-id: account-service
       auto-offset-reset: earliest

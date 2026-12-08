@@ -21,6 +21,7 @@ class ArchitectureTest {
   private static final String DOMAIN = "..account.domain..";
   private static final String APPLICATION = "..account.application..";
   private static final String APPLICATION_SERVICES = "..account.application.service..";
+  private static final String APPLICATION_OUTBOUND_PORTS = "..account.application.port.out..";
   private static final String PERSISTENCE_ADAPTER =
       "..account.infrastructure.adapter.out.persistence..";
   private static final String MESSAGING_ADAPTER = "..account.infrastructure.adapter.in.messaging..";
@@ -41,6 +42,16 @@ class ArchitectureTest {
           .adapter("messaging", MESSAGING_ADAPTER)
           .withOptionalLayers(true)
           .because("D08: hexagonal architecture, adapters only talk to the core");
+
+  @ArchTest
+  static final ArchRule messagingAdapterUsesOnlyInboundPorts =
+      noClasses()
+          .that()
+          .resideInAPackage(MESSAGING_ADAPTER)
+          .should()
+          .dependOnClassesThat()
+          .resideInAnyPackage(APPLICATION_OUTBOUND_PORTS, APPLICATION_SERVICES)
+          .because("the listener must enter through the use case and its transaction boundary");
 
   @ArchTest
   static final ArchRule domainIsIndependentOfSpring =
