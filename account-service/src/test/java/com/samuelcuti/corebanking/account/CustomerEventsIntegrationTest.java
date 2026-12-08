@@ -43,7 +43,8 @@ import tools.jackson.core.JacksonException;
 @ExtendWith(OutputCaptureExtension.class)
 @Import({
   TestcontainersConfiguration.class,
-  CustomerEventsIntegrationTest.CustomerEventsTopicConfiguration.class
+  CustomerEventsIntegrationTest.CustomerEventsTopicConfiguration.class,
+  AdjustableClockConfiguration.class
 })
 class CustomerEventsIntegrationTest {
 
