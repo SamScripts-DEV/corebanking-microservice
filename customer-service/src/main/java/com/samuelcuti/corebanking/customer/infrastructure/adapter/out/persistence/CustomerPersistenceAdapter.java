@@ -1,6 +1,7 @@
 package com.samuelcuti.corebanking.customer.infrastructure.adapter.out.persistence;
 
 import com.samuelcuti.corebanking.customer.application.port.out.CustomerRepository;
+import com.samuelcuti.corebanking.customer.domain.exception.ConcurrentCustomerUpdateException;
 import com.samuelcuti.corebanking.customer.domain.exception.IdentificationAlreadyExistsException;
 import com.samuelcuti.corebanking.customer.domain.model.Customer;
 import com.samuelcuti.corebanking.customer.domain.model.Identification;
@@ -8,6 +9,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
@@ -27,6 +29,8 @@ final class CustomerPersistenceAdapter implements CustomerRepository {
   public Customer save(Customer customer) {
     try {
       return customerJpaRepository.saveAndFlush(customer);
+    } catch (OptimisticLockingFailureException _) {
+      throw new ConcurrentCustomerUpdateException(customer.customerId());
     } catch (DataIntegrityViolationException exception) {
       if (violatesUniqueIdentification(exception)) {
         throw new IdentificationAlreadyExistsException(customer.identification());

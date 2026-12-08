@@ -21,6 +21,7 @@ import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 import com.samuelcuti.corebanking.customer.PostgresTestcontainersConfiguration;
 import com.samuelcuti.corebanking.customer.application.port.out.CustomerRepository;
+import com.samuelcuti.corebanking.customer.domain.exception.ConcurrentCustomerUpdateException;
 import com.samuelcuti.corebanking.customer.domain.exception.IdentificationAlreadyExistsException;
 import com.samuelcuti.corebanking.customer.domain.model.Customer;
 import com.samuelcuti.corebanking.customer.domain.model.Identification;
@@ -45,9 +46,16 @@ class CustomerPersistenceAdapterTest {
   private static final String PASSWORD_HASH_BY_CUSTOMER_ID =
       "SELECT password_hash FROM customer WHERE customer_id = :customerId";
   private static final String CUSTOMER_ID_PARAMETER = "customerId";
+  private static final String CONCURRENT_UPDATE_CODE = "CONCURRENT_UPDATE";
+  private static final String COMMIT_FROM_ANOTHER_TRANSACTION =
+      """
+      UPDATE person SET lock_version = lock_version + 1
+      WHERE id = (SELECT id FROM customer WHERE customer_id = :customerId)
+      """;
   private static final int FIRST_PAGE = 0;
   private static final int PAGE_SIZE = 2;
   private static final String INTERNAL_ID = "id";
+  private static final String IDENTIFICATION_NUMBER = "identification.number";
   private static final long STORED_CUSTOMERS = 3L;
   private static final int EXPECTED_PAGES = 2;
 
@@ -152,6 +160,20 @@ class CustomerPersistenceAdapterTest {
   }
 
   @Test
+  void saveRejectsUpdateOfCustomerModifiedByAnotherTransaction() {
+    Customer joseLema = customers.save(aCustomer().build());
+    simulateCommitFromAnotherTransaction(joseLema);
+    joseLema.deactivate();
+
+    ConcurrentCustomerUpdateException exception =
+        catchThrowableOfType(
+            ConcurrentCustomerUpdateException.class, () -> customers.save(joseLema));
+
+    assertThat(exception.errorCode()).isEqualTo(CONCURRENT_UPDATE_CODE);
+    assertThat(exception.messageArguments()).containsExactly(joseLema.customerId().toString());
+  }
+
+  @Test
   void findAllReturnsRequestedPageSortedByInternalId() {
     Customer joseLema = customers.save(aCustomer().build());
     Customer marianelaMontalvo = customers.save(aMarianelaMontalvo().build());
@@ -164,6 +186,28 @@ class CustomerPersistenceAdapterTest {
     assertThat(page.getContent()).containsExactly(joseLema, marianelaMontalvo);
     assertThat(page.getTotalElements()).isEqualTo(STORED_CUSTOMERS);
     assertThat(page.getTotalPages()).isEqualTo(EXPECTED_PAGES);
+  }
+
+  @Test
+  void findAllSortsByNestedIdentificationNumber() {
+    Customer marianelaMontalvo = customers.save(aMarianelaMontalvo().build());
+    Customer joseLema = customers.save(aCustomer().build());
+    entityManager.clear();
+    Pageable firstPageByIdentification =
+        PageRequest.of(
+            FIRST_PAGE, PAGE_SIZE, Sort.by(IDENTIFICATION_NUMBER).and(Sort.by(INTERNAL_ID)));
+
+    Page<Customer> page = customers.findAll(firstPageByIdentification);
+
+    assertThat(page.getContent()).containsExactly(joseLema, marianelaMontalvo);
+  }
+
+  private void simulateCommitFromAnotherTransaction(Customer customer) {
+    entityManager
+        .getEntityManager()
+        .createNativeQuery(COMMIT_FROM_ANOTHER_TRANSACTION)
+        .setParameter(CUSTOMER_ID_PARAMETER, customer.customerId())
+        .executeUpdate();
   }
 
   private Object storedPasswordHashOf(Customer customer) {

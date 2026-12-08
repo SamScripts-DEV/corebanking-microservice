@@ -1,6 +1,10 @@
 spring:
   application:
     name: customer-service
+  data:
+    web:
+      pageable:
+        max-page-size: 100
   jpa:
     open-in-view: false
     hibernate:
@@ -8,3 +12,7 @@ spring:
 
 server:
   port: 8081
+
+logging:
+  level:
+    org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver: INFO

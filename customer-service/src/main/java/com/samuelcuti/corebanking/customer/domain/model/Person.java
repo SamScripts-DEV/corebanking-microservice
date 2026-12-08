@@ -12,6 +12,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Inheritance;
 import jakarta.persistence.InheritanceType;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 @Entity
 @Table(name = "person")
@@ -46,6 +47,10 @@ public abstract class Person {
 
   @Column(name = "phone", nullable = false, length = PHONE_MAX_LENGTH)
   private String phone;
+
+  @Version
+  @Column(name = "lock_version", nullable = false)
+  private long lockVersion;
 
   protected Person() {}
 
