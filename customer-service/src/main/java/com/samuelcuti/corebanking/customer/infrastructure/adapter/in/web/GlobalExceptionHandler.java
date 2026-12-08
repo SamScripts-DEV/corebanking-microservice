@@ -97,10 +97,24 @@ final class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   @ExceptionHandler(Exception.class)
   ProblemDetail handleUnexpected(Exception exception) {
     LOG.error(UNEXPECTED_ERROR_LOG, exception);
-    ProblemDetail problem =
-        ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, message(INTERNAL_ERROR));
+    ProblemDetail problem = internalErrorProblem(HttpStatus.INTERNAL_SERVER_ERROR);
     complete(problem, INTERNAL_ERROR);
     return problem;
+  }
+
+  @Override
+  protected @Nullable ResponseEntity<Object> handleExceptionInternal(
+      Exception exception,
+      @Nullable Object body,
+      HttpHeaders headers,
+      HttpStatusCode statusCode,
+      WebRequest request) {
+    if (statusCode.is5xxServerError()) {
+      LOG.error(UNEXPECTED_ERROR_LOG, exception);
+      return super.handleExceptionInternal(
+          exception, internalErrorProblem(statusCode), headers, statusCode, request);
+    }
+    return super.handleExceptionInternal(exception, body, headers, statusCode, request);
   }
 
   @Override
@@ -133,6 +147,10 @@ final class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return problem;
   }
 
+  private ProblemDetail internalErrorProblem(HttpStatusCode status) {
+    return ProblemDetail.forStatusAndDetail(status, message(INTERNAL_ERROR));
+  }
+
   private ProblemDetail validationProblem(List<InvalidField> invalidFields) {
     ProblemDetail problem =
         ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, message(VALIDATION_ERROR));
@@ -163,6 +181,9 @@ final class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   private static String codeFor(HttpStatusCode status) {
     if (status.isSameCodeAs(HttpStatus.BAD_REQUEST)) {
       return VALIDATION_ERROR;
+    }
+    if (status.is5xxServerError()) {
+      return INTERNAL_ERROR;
     }
     return HttpStatus.valueOf(status.value()).name();
   }

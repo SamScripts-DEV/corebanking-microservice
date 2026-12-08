@@ -31,18 +31,24 @@ import java.util.UUID;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.converter.HttpMessageNotWritableException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.web.context.request.async.AsyncRequestTimeoutException;
 
 @WebMvcTest(CustomerController.class)
+@ExtendWith(OutputCaptureExtension.class)
 class GlobalExceptionHandlerTest {
 
   private static final String CUSTOMERS_PATH = "/api/clientes";
@@ -97,6 +103,8 @@ class GlobalExceptionHandlerTest {
   private static final String INTERNAL_ERROR_DETAIL =
       "Ocurrió un error inesperado. Intente nuevamente más tarde";
   private static final String UNEXPECTED_FAILURE_CAUSE = "connection to customer_db refused";
+  private static final String UNWRITABLE_RESPONSE_CAUSE = "could not write CustomerResponse";
+  private static final String UNEXPECTED_ERROR_LOG = "Unexpected error while handling the request";
 
   private static final String REQUEST_WITHOUT_NAME_JSON =
       """
@@ -316,6 +324,34 @@ class GlobalExceptionHandlerTest {
         .containsEntry(DETAIL, INTERNAL_ERROR_DETAIL)
         .containsEntry(CODE, INTERNAL_ERROR)
         .containsEntry(TRACE_ID, TRACE_ID_VALUE);
+  }
+
+  @ParameterizedTest
+  @MethodSource("frameworkServerFailures")
+  void frameworkServerFailureBecomesInternalErrorAndLogsItsCause(
+      RuntimeException failure, HttpStatus status, CapturedOutput output) {
+    when(getCustomerUseCase.get(JOSE_LEMA_CUSTOMER_ID)).thenThrow(failure);
+
+    MvcTestResult result = mvc.get().uri(CUSTOMER_PATH, JOSE_LEMA_CUSTOMER_ID).exchange();
+
+    assertThat(result)
+        .hasStatus(status)
+        .bodyJson()
+        .extractingPath(ROOT_PATH)
+        .asMap()
+        .containsOnlyKeys(TYPE, TITLE, STATUS, DETAIL, INSTANCE, CODE, TIMESTAMP, TRACE_ID)
+        .containsEntry(TYPE, INTERNAL_ERROR_TYPE)
+        .containsEntry(DETAIL, INTERNAL_ERROR_DETAIL)
+        .containsEntry(CODE, INTERNAL_ERROR);
+    assertThat(output.getOut()).contains(UNEXPECTED_ERROR_LOG, failure.getClass().getName());
+  }
+
+  private static Stream<Arguments> frameworkServerFailures() {
+    return Stream.of(
+        Arguments.of(
+            new HttpMessageNotWritableException(UNWRITABLE_RESPONSE_CAUSE),
+            HttpStatus.INTERNAL_SERVER_ERROR),
+        Arguments.of(new AsyncRequestTimeoutException(), HttpStatus.SERVICE_UNAVAILABLE));
   }
 
   @Test

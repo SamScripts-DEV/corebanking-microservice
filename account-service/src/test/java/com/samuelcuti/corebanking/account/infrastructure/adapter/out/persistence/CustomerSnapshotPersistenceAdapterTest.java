@@ -28,7 +28,11 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @DataJpaTest(properties = "spring.jpa.hibernate.ddl-auto=validate")
-@Import({PostgresTestcontainersConfiguration.class, CustomerSnapshotPersistenceAdapter.class})
+@Import({
+  PostgresTestcontainersConfiguration.class,
+  AccountPersistenceAdapter.class,
+  CustomerSnapshotPersistenceAdapter.class
+})
 class CustomerSnapshotPersistenceAdapterTest {
 
   private static final UUID JOSE_LEMA_ID = UUID.fromString("9a3e5c1b-7d2f-4b8a-a6e4-2c1f0d9b7e35");
@@ -118,6 +122,27 @@ class CustomerSnapshotPersistenceAdapterTest {
     entityManager.flush();
 
     Optional<CustomerSnapshot> found = snapshots.findLockedById(UNKNOWN_CUSTOMER_ID);
+
+    assertThat(found).isEmpty();
+  }
+
+  @Test
+  void findByIdReturnsStoredSnapshot() {
+    snapshots.add(joseLemaCreatedSnapshot());
+    entityManager.flush();
+    entityManager.clear();
+
+    CustomerSnapshot found = snapshots.findById(JOSE_LEMA_ID).orElseThrow();
+
+    assertThat(found).usingRecursiveComparison().isEqualTo(joseLemaCreatedSnapshot());
+  }
+
+  @Test
+  void findByIdReturnsEmptyForUnknownCustomer() {
+    snapshots.add(joseLemaCreatedSnapshot());
+    entityManager.flush();
+
+    Optional<CustomerSnapshot> found = snapshots.findById(UNKNOWN_CUSTOMER_ID);
 
     assertThat(found).isEmpty();
   }

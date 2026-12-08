@@ -6,6 +6,8 @@ import java.util.UUID;
 
 public interface CustomerSnapshotRepository {
 
+  Optional<CustomerSnapshot> findById(UUID customerId);
+
   Optional<CustomerSnapshot> findLockedById(UUID customerId);
 
   void add(CustomerSnapshot snapshot);

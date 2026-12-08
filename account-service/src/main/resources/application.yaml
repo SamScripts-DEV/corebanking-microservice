@@ -1,6 +1,13 @@
 spring:
   application:
     name: account-service
+  data:
+    web:
+      pageable:
+        max-page-size: 100
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
   jpa:
     open-in-view: false
     hibernate:
@@ -31,3 +38,7 @@ corebanking:
 
 server:
   port: 8082
+
+logging:
+  level:
+    org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver: INFO

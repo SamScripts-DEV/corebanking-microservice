@@ -20,6 +20,11 @@ final class CustomerSnapshotPersistenceAdapter implements CustomerSnapshotReposi
   }
 
   @Override
+  public Optional<CustomerSnapshot> findById(UUID customerId) {
+    return customerSnapshotJpaRepository.findById(customerId);
+  }
+
+  @Override
   public Optional<CustomerSnapshot> findLockedById(UUID customerId) {
     return customerSnapshotJpaRepository.findLockedByCustomerId(customerId);
   }

@@ -1,5 +1,6 @@
 package com.samuelcuti.corebanking.account.domain.model;
 
+import com.samuelcuti.corebanking.account.domain.exception.CustomerInactiveException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -56,6 +57,12 @@ public class CustomerSnapshot {
 
   public boolean conflictsWith(CustomerRevision revision) {
     return revision.version() == version && !revision.eventId().equals(lastEventId);
+  }
+
+  public void ensureActive() {
+    if (!active) {
+      throw new CustomerInactiveException(customerId);
+    }
   }
 
   public UUID customerId() {
