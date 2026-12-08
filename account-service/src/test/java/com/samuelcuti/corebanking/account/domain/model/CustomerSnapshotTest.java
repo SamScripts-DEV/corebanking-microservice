@@ -2,7 +2,10 @@ package com.samuelcuti.corebanking.account.domain.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatNoException;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
+import com.samuelcuti.corebanking.account.domain.exception.CustomerInactiveException;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -31,6 +34,7 @@ class CustomerSnapshotTest {
   private static final long DEACTIVATED_VERSION = 4L;
   private static final Instant CAPTURED_AT = Instant.parse("2026-12-07T15:30:01.000001Z");
   private static final Instant APPLIED_AT = Instant.parse("2026-12-07T16:05:13.000002Z");
+  private static final String CUSTOMER_INACTIVE_CODE = "CUSTOMER_INACTIVE";
 
   @Test
   void captureCopiesTheRevisionState() {
@@ -167,6 +171,28 @@ class CustomerSnapshotTest {
     CustomerSnapshot unidentified = new CustomerSnapshot();
 
     assertThat(unidentified).isNotEqualTo(new CustomerSnapshot());
+  }
+
+  @Test
+  void ensureActiveAcceptsActiveCustomer() {
+    CustomerSnapshot snapshot = CustomerSnapshot.capture(joseLemaCreated(), CAPTURED_AT);
+
+    assertThatNoException().isThrownBy(snapshot::ensureActive);
+  }
+
+  @Test
+  void ensureActiveFailsWithCustomerInactiveForDeactivatedCustomer() {
+    CustomerSnapshot snapshot =
+        CustomerSnapshot.capture(
+            new CustomerRevision(
+                JOSE_LEMA_ID, DEACTIVATED_VERSION, JOSE_LEMA_NAME, false, DEACTIVATED_EVENT_ID),
+            APPLIED_AT);
+
+    CustomerInactiveException exception =
+        catchThrowableOfType(CustomerInactiveException.class, snapshot::ensureActive);
+
+    assertThat(exception.errorCode()).isEqualTo(CUSTOMER_INACTIVE_CODE);
+    assertThat(exception.messageArguments()).containsExactly(JOSE_LEMA_ID.toString());
   }
 
   private static CustomerRevision joseLemaCreated() {
