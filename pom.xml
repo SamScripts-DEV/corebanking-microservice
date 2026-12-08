@@ -22,6 +22,7 @@
 		<jacoco.version>0.8.16</jacoco.version>
 		<spotless.version>3.12.0</spotless.version>
 		<springdoc.version>3.2.0</springdoc.version>
+		<archunit.version>1.5.1</archunit.version>
 		<argLine></argLine>
 	</properties>
 	<build>
