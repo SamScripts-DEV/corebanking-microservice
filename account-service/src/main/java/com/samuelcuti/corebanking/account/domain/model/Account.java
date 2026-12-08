@@ -100,12 +100,15 @@ public class Account {
     this.type = requirePresent(newType, MISSING_TYPE_MESSAGE);
   }
 
-  public void changeInitialBalance(BigDecimal newInitialBalance) {
+  public boolean differsFromInitialBalance(BigDecimal candidate) {
     ensureActive();
-    BigDecimal normalized = toInitialBalance(newInitialBalance);
-    if (normalized.compareTo(initialBalance) != 0) {
-      this.initialBalance = normalized;
-      this.availableBalance = normalized;
+    return toInitialBalance(candidate).compareTo(initialBalance) != 0;
+  }
+
+  public void changeInitialBalance(BigDecimal newInitialBalance) {
+    if (differsFromInitialBalance(newInitialBalance)) {
+      this.initialBalance = toInitialBalance(newInitialBalance);
+      this.availableBalance = this.initialBalance;
     }
   }
 

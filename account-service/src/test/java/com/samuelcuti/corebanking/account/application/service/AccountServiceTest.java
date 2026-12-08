@@ -15,6 +15,7 @@ import com.samuelcuti.corebanking.account.application.port.in.ReplaceAccountComm
 import com.samuelcuti.corebanking.account.application.port.in.UpdateAccountCommand;
 import com.samuelcuti.corebanking.account.application.port.out.AccountRepository;
 import com.samuelcuti.corebanking.account.application.port.out.CustomerSnapshotRepository;
+import com.samuelcuti.corebanking.account.application.port.out.TransactionRepository;
 import com.samuelcuti.corebanking.account.domain.exception.AccountAlreadyExistsException;
 import com.samuelcuti.corebanking.account.domain.exception.AccountBusyException;
 import com.samuelcuti.corebanking.account.domain.exception.AccountHasBalanceException;
@@ -22,6 +23,7 @@ import com.samuelcuti.corebanking.account.domain.exception.AccountInactiveExcept
 import com.samuelcuti.corebanking.account.domain.exception.AccountNotFoundException;
 import com.samuelcuti.corebanking.account.domain.exception.CustomerInactiveException;
 import com.samuelcuti.corebanking.account.domain.exception.CustomerNotSynchronizedException;
+import com.samuelcuti.corebanking.account.domain.exception.InitialBalanceLockedException;
 import com.samuelcuti.corebanking.account.domain.model.Account;
 import com.samuelcuti.corebanking.account.domain.model.AccountType;
 import com.samuelcuti.corebanking.account.domain.model.CustomerRevision;
@@ -66,6 +68,12 @@ class AccountServiceTest {
   private static final BigDecimal JOSE_LEMA_INITIAL_BALANCE = new BigDecimal("2000");
   private static final BigDecimal MARIANELA_MONTALVO_INITIAL_BALANCE = new BigDecimal("100");
   private static final BigDecimal REPLACED_INITIAL_BALANCE = new BigDecimal("1000");
+  private static final BigDecimal JOSE_LEMA_INITIAL_BALANCE_WITH_CENTS = new BigDecimal("2000.00");
+  private static final BigDecimal JOSE_LEMA_WITHDRAWAL = new BigDecimal("-575");
+  private static final BigDecimal JOSE_LEMA_BALANCE_AFTER_WITHDRAWAL = new BigDecimal("1425");
+  private static final BigDecimal JUAN_OSORIO_REQUESTED_INITIAL_BALANCE = new BigDecimal("150");
+  private static final Instant MOVEMENT_TIME = Instant.parse("2026-02-10T14:30:00Z");
+  private static final String INITIAL_BALANCE_LOCKED_CODE = "INITIAL_BALANCE_LOCKED";
   private static final int FIRST_PAGE = 0;
   private static final int PAGE_SIZE = 20;
   private static final long TOTAL_ACCOUNTS = 2L;
@@ -78,13 +86,15 @@ class AccountServiceTest {
 
   @Mock private AccountRepository accountRepository;
   @Mock private CustomerSnapshotRepository customerSnapshotRepository;
+  @Mock private TransactionRepository transactionRepository;
   @Captor private ArgumentCaptor<Account> savedAccount;
 
   private AccountService accountService;
 
   @BeforeEach
   void createService() {
-    accountService = new AccountService(accountRepository, customerSnapshotRepository);
+    accountService =
+        new AccountService(accountRepository, customerSnapshotRepository, transactionRepository);
   }
 
   @Test
@@ -354,6 +364,139 @@ class AccountServiceTest {
 
     assertAccountNotFound(exception);
     verify(accountRepository, never()).save(any());
+  }
+
+  @Test
+  void replaceShouldFailWithInitialBalanceLockedWhenAccountHasTransactions() {
+    Account joseLema = joseLemaSavingsAfterWithdrawal();
+    when(accountRepository.findLockedByAccountNumber(JOSE_LEMA_SAVINGS_NUMBER))
+        .thenReturn(Optional.of(joseLema));
+    when(transactionRepository.existsByAccountNumber(JOSE_LEMA_SAVINGS_NUMBER)).thenReturn(true);
+    ReplaceAccountCommand command =
+        new ReplaceAccountCommand(
+            JOSE_LEMA_SAVINGS_NUMBER, AccountType.SAVINGS, REPLACED_INITIAL_BALANCE);
+
+    InitialBalanceLockedException exception =
+        catchThrowableOfType(
+            InitialBalanceLockedException.class, () -> accountService.replace(command));
+
+    assertInitialBalanceLocked(exception, joseLema);
+    verify(accountRepository, never()).save(any());
+  }
+
+  @Test
+  void replaceChangesInitialBalanceWhenAccountHasNoTransactions() {
+    Account joseLema = joseLemaSavings();
+    when(accountRepository.findLockedByAccountNumber(JOSE_LEMA_SAVINGS_NUMBER))
+        .thenReturn(Optional.of(joseLema));
+    when(transactionRepository.existsByAccountNumber(JOSE_LEMA_SAVINGS_NUMBER)).thenReturn(false);
+    ReplaceAccountCommand command =
+        new ReplaceAccountCommand(
+            JOSE_LEMA_SAVINGS_NUMBER, AccountType.SAVINGS, REPLACED_INITIAL_BALANCE);
+
+    accountService.replace(command);
+
+    assertThat(joseLema.initialBalance()).isEqualByComparingTo(REPLACED_INITIAL_BALANCE);
+    assertThat(joseLema.availableBalance()).isEqualByComparingTo(REPLACED_INITIAL_BALANCE);
+    verify(accountRepository).save(joseLema);
+  }
+
+  @Test
+  void replaceWithSameInitialBalanceInAnotherScaleDoesNotCheckTransactions() {
+    Account joseLema = joseLemaSavingsAfterWithdrawal();
+    when(accountRepository.findLockedByAccountNumber(JOSE_LEMA_SAVINGS_NUMBER))
+        .thenReturn(Optional.of(joseLema));
+    ReplaceAccountCommand command =
+        new ReplaceAccountCommand(
+            JOSE_LEMA_SAVINGS_NUMBER, AccountType.SAVINGS, JOSE_LEMA_INITIAL_BALANCE_WITH_CENTS);
+
+    accountService.replace(command);
+
+    verify(transactionRepository, never()).existsByAccountNumber(any());
+    assertThat(joseLema.initialBalance()).isEqualByComparingTo(JOSE_LEMA_INITIAL_BALANCE);
+    assertThat(joseLema.availableBalance())
+        .isEqualByComparingTo(JOSE_LEMA_BALANCE_AFTER_WITHDRAWAL);
+    verify(accountRepository).save(joseLema);
+  }
+
+  @Test
+  void replaceOnInactiveAccountFailsBeforeCheckingTransactions() {
+    when(accountRepository.findLockedByAccountNumber(JUAN_OSORIO_SAVINGS_NUMBER))
+        .thenReturn(Optional.of(inactiveJuanOsorioSavings()));
+    ReplaceAccountCommand command =
+        new ReplaceAccountCommand(
+            JUAN_OSORIO_SAVINGS_NUMBER, AccountType.SAVINGS, JUAN_OSORIO_REQUESTED_INITIAL_BALANCE);
+
+    AccountInactiveException exception =
+        catchThrowableOfType(AccountInactiveException.class, () -> accountService.replace(command));
+
+    assertThat(exception.errorCode()).isEqualTo(ACCOUNT_INACTIVE_CODE);
+    verify(transactionRepository, never()).existsByAccountNumber(any());
+    verify(accountRepository, never()).save(any());
+  }
+
+  @Test
+  void updateWithOnlyTypeDoesNotCheckTransactions() {
+    Account joseLema = joseLemaSavingsAfterWithdrawal();
+    when(accountRepository.findLockedByAccountNumber(JOSE_LEMA_SAVINGS_NUMBER))
+        .thenReturn(Optional.of(joseLema));
+    UpdateAccountCommand command =
+        new UpdateAccountCommand(JOSE_LEMA_SAVINGS_NUMBER, AccountType.CHECKING, null);
+
+    accountService.update(command);
+
+    verify(transactionRepository, never()).existsByAccountNumber(any());
+    assertThat(joseLema.type()).isEqualTo(AccountType.CHECKING);
+    assertThat(joseLema.availableBalance())
+        .isEqualByComparingTo(JOSE_LEMA_BALANCE_AFTER_WITHDRAWAL);
+  }
+
+  @Test
+  void updateShouldFailWithInitialBalanceLockedWhenAccountHasTransactions() {
+    Account joseLema = joseLemaSavingsAfterWithdrawal();
+    when(accountRepository.findLockedByAccountNumber(JOSE_LEMA_SAVINGS_NUMBER))
+        .thenReturn(Optional.of(joseLema));
+    when(transactionRepository.existsByAccountNumber(JOSE_LEMA_SAVINGS_NUMBER)).thenReturn(true);
+    UpdateAccountCommand command =
+        new UpdateAccountCommand(JOSE_LEMA_SAVINGS_NUMBER, null, REPLACED_INITIAL_BALANCE);
+
+    InitialBalanceLockedException exception =
+        catchThrowableOfType(
+            InitialBalanceLockedException.class, () -> accountService.update(command));
+
+    assertInitialBalanceLocked(exception, joseLema);
+    verify(accountRepository, never()).save(any());
+  }
+
+  @Test
+  void updateOfInitialBalanceOnInactiveAccountFailsBeforeCheckingTransactions() {
+    when(accountRepository.findLockedByAccountNumber(JUAN_OSORIO_SAVINGS_NUMBER))
+        .thenReturn(Optional.of(inactiveJuanOsorioSavings()));
+    UpdateAccountCommand command =
+        new UpdateAccountCommand(
+            JUAN_OSORIO_SAVINGS_NUMBER, null, JUAN_OSORIO_REQUESTED_INITIAL_BALANCE);
+
+    AccountInactiveException exception =
+        catchThrowableOfType(AccountInactiveException.class, () -> accountService.update(command));
+
+    assertThat(exception.errorCode()).isEqualTo(ACCOUNT_INACTIVE_CODE);
+    verify(transactionRepository, never()).existsByAccountNumber(any());
+    verify(accountRepository, never()).save(any());
+  }
+
+  private static void assertInitialBalanceLocked(
+      InitialBalanceLockedException exception, Account joseLema) {
+    assertThat(exception.errorCode()).isEqualTo(INITIAL_BALANCE_LOCKED_CODE);
+    assertThat(exception.messageArguments()).containsExactly(JOSE_LEMA_SAVINGS_NUMBER);
+    assertThat(joseLema.initialBalance()).isEqualByComparingTo(JOSE_LEMA_INITIAL_BALANCE);
+    assertThat(joseLema.availableBalance())
+        .isEqualByComparingTo(JOSE_LEMA_BALANCE_AFTER_WITHDRAWAL);
+  }
+
+  private static Account joseLemaSavingsAfterWithdrawal() {
+    Account account = joseLemaSavings();
+    account.apply(JOSE_LEMA_WITHDRAWAL, MOVEMENT_TIME);
+    return account;
   }
 
   private static void assertAccountNotFound(AccountNotFoundException exception) {
