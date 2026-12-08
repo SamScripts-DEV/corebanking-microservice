@@ -1,6 +1,13 @@
 spring:
   application:
     name: account-service
+  data:
+    web:
+      pageable:
+        max-page-size: 100
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
   jpa:
     open-in-view: false
     hibernate:
