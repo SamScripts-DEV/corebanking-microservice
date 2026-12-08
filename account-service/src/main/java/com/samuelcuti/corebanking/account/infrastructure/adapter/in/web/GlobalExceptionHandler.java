@@ -6,10 +6,12 @@ import com.samuelcuti.corebanking.account.domain.exception.AccountHasBalanceExce
 import com.samuelcuti.corebanking.account.domain.exception.AccountInactiveException;
 import com.samuelcuti.corebanking.account.domain.exception.AccountNotFoundException;
 import com.samuelcuti.corebanking.account.domain.exception.CustomerInactiveException;
+import com.samuelcuti.corebanking.account.domain.exception.CustomerNotFoundException;
 import com.samuelcuti.corebanking.account.domain.exception.CustomerNotSynchronizedException;
 import com.samuelcuti.corebanking.account.domain.exception.DomainException;
 import com.samuelcuti.corebanking.account.domain.exception.InitialBalanceLockedException;
 import com.samuelcuti.corebanking.account.domain.exception.InsufficientFundsException;
+import com.samuelcuti.corebanking.account.domain.exception.InvalidDateRangeException;
 import com.samuelcuti.corebanking.account.domain.exception.TransactionAlreadyReversedException;
 import com.samuelcuti.corebanking.account.domain.exception.TransactionNotFoundException;
 import com.samuelcuti.corebanking.account.domain.exception.TransactionNotReversibleException;
@@ -48,6 +50,7 @@ final class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   private static final String ERRORS = "errors";
   private static final String VALIDATION_ERROR = "VALIDATION_ERROR";
   private static final String UNSUPPORTED_SORT_PROPERTY = "UNSUPPORTED_SORT_PROPERTY";
+  private static final String MALFORMED_REPORT_PERIOD = "MALFORMED_REPORT_PERIOD";
   private static final String INTERNAL_ERROR = "INTERNAL_ERROR";
   private static final String UNEXPECTED_ERROR_LOG = "Unexpected error while handling the request";
   private static final String SORT_FIELD = "sort";
@@ -64,7 +67,16 @@ final class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     this.tracer = tracer;
   }
 
-  @ExceptionHandler({AccountNotFoundException.class, TransactionNotFoundException.class})
+  @ExceptionHandler(InvalidDateRangeException.class)
+  ProblemDetail handleBadRequest(DomainException exception) {
+    return domainProblem(HttpStatus.BAD_REQUEST, exception);
+  }
+
+  @ExceptionHandler({
+    AccountNotFoundException.class,
+    CustomerNotFoundException.class,
+    TransactionNotFoundException.class
+  })
   ProblemDetail handleNotFound(DomainException exception) {
     return domainProblem(HttpStatus.NOT_FOUND, exception);
   }
@@ -93,14 +105,13 @@ final class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
   @ExceptionHandler(UnsupportedSortPropertyException.class)
   ProblemDetail handleUnsupportedSortProperty(UnsupportedSortPropertyException exception) {
-    ProblemDetail problem =
-        validationProblem(
-            List.of(
-                new InvalidField(
-                    SORT_FIELD,
-                    message(UNSUPPORTED_SORT_PROPERTY, exception.supportedProperties()))));
-    complete(problem, VALIDATION_ERROR);
-    return problem;
+    return invalidParameterProblem(
+        SORT_FIELD, message(UNSUPPORTED_SORT_PROPERTY, exception.supportedProperties()));
+  }
+
+  @ExceptionHandler(MalformedReportPeriodException.class)
+  ProblemDetail handleMalformedReportPeriod() {
+    return invalidParameterProblem(ReportPeriodParameter.NAME, message(MALFORMED_REPORT_PERIOD));
   }
 
   @ExceptionHandler(Exception.class)
@@ -164,6 +175,12 @@ final class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail problem =
         ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, message(VALIDATION_ERROR));
     problem.setProperty(ERRORS, invalidFields);
+    return problem;
+  }
+
+  private ProblemDetail invalidParameterProblem(String parameter, String message) {
+    ProblemDetail problem = validationProblem(List.of(new InvalidField(parameter, message)));
+    complete(problem, VALIDATION_ERROR);
     return problem;
   }
 
