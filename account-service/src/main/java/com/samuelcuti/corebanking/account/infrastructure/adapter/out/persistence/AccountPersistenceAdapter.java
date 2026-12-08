@@ -6,6 +6,8 @@ import com.samuelcuti.corebanking.account.domain.exception.AccountBusyException;
 import com.samuelcuti.corebanking.account.domain.model.Account;
 import java.util.Optional;
 import org.hibernate.exception.ConstraintViolationException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.data.domain.Page;
@@ -17,7 +19,9 @@ final class AccountPersistenceAdapter implements AccountRepository {
 
   static final String LOCK_TIMEOUT_MILLIS = "2000";
 
+  private static final Logger LOG = LoggerFactory.getLogger(AccountPersistenceAdapter.class);
   private static final String UNIQUE_ACCOUNT_NUMBER_CONSTRAINT = "uk_account_account_number";
+  private static final String LOCK_NOT_ACQUIRED_LOG = "Lock not acquired for account {}: {}";
 
   private final AccountJpaRepository accountJpaRepository;
 
@@ -46,7 +50,8 @@ final class AccountPersistenceAdapter implements AccountRepository {
   public Optional<Account> findLockedByAccountNumber(String accountNumber) {
     try {
       return accountJpaRepository.findLockedByAccountNumber(accountNumber);
-    } catch (PessimisticLockingFailureException _) {
+    } catch (PessimisticLockingFailureException exception) {
+      LOG.warn(LOCK_NOT_ACQUIRED_LOG, accountNumber, exception.getMostSpecificCause().getMessage());
       throw new AccountBusyException();
     }
   }

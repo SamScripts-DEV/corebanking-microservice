@@ -18,7 +18,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -44,8 +43,12 @@ class AccountPersistenceAdapterTest {
   private static final BigDecimal JOSE_LEMA_INITIAL_BALANCE = new BigDecimal("2000");
   private static final BigDecimal MARIANELA_MONTALVO_INITIAL_BALANCE = new BigDecimal("100");
   private static final BigDecimal REPLACED_INITIAL_BALANCE = new BigDecimal("1000");
+  private static final BigDecimal JOSE_LEMA_BALANCE_AFTER_DEPOSIT = new BigDecimal("2600");
+  private static final String SET_AVAILABLE_BALANCE =
+      "UPDATE account SET available_balance = :availableBalance"
+          + " WHERE account_number = :accountNumber";
+  private static final String AVAILABLE_BALANCE_PARAMETER = "availableBalance";
   private static final String ACCOUNT_ALREADY_EXISTS_CODE = "ACCOUNT_ALREADY_EXISTS";
-  private static final String NOT_NULL_VIOLATION = "23502";
   private static final String ACCOUNT_NUMBER_CHECK_CONSTRAINT = "ck_account_account_number";
   private static final String INSERT_ACCOUNT =
       "INSERT INTO account (account_number, type, initial_balance, available_balance,"
@@ -104,6 +107,29 @@ class AccountPersistenceAdapterTest {
   }
 
   @Test
+  void unchangedInitialBalanceKeepsAvailableBalanceMovedByTransactions() {
+    accounts.save(joseLemaSavings());
+    entityManager
+        .getEntityManager()
+        .createNativeQuery(SET_AVAILABLE_BALANCE)
+        .setParameter(AVAILABLE_BALANCE_PARAMETER, JOSE_LEMA_BALANCE_AFTER_DEPOSIT)
+        .setParameter(ACCOUNT_NUMBER_PARAMETER, JOSE_LEMA_SAVINGS_NUMBER)
+        .executeUpdate();
+    entityManager.clear();
+    Account locked = accounts.findLockedByAccountNumber(JOSE_LEMA_SAVINGS_NUMBER).orElseThrow();
+    locked.changeType(AccountType.CHECKING);
+    locked.changeInitialBalance(JOSE_LEMA_INITIAL_BALANCE);
+
+    accounts.save(locked);
+    entityManager.clear();
+
+    Account reloaded = accounts.findByAccountNumber(JOSE_LEMA_SAVINGS_NUMBER).orElseThrow();
+    assertThat(reloaded.type()).isEqualTo(AccountType.CHECKING);
+    assertThat(reloaded.initialBalance()).isEqualByComparingTo(JOSE_LEMA_INITIAL_BALANCE);
+    assertThat(reloaded.availableBalance()).isEqualByComparingTo(JOSE_LEMA_BALANCE_AFTER_DEPOSIT);
+  }
+
+  @Test
   void saveOfDuplicateAccountNumberFailsWithAccountAlreadyExists() {
     accounts.save(joseLemaSavings());
     Account duplicate =
@@ -118,22 +144,6 @@ class AccountPersistenceAdapterTest {
 
     assertThat(exception.errorCode()).isEqualTo(ACCOUNT_ALREADY_EXISTS_CODE);
     assertThat(exception.messageArguments()).containsExactly(JOSE_LEMA_SAVINGS_NUMBER);
-  }
-
-  @Test
-  void saveRethrowsIntegrityViolationOtherThanDuplicateAccountNumber() {
-    Account withoutCustomer =
-        Account.open(
-            JOSE_LEMA_SAVINGS_NUMBER, AccountType.SAVINGS, JOSE_LEMA_INITIAL_BALANCE, null);
-
-    Throwable thrown = catchThrowable(() -> accounts.save(withoutCustomer));
-
-    assertThat(thrown)
-        .isInstanceOf(DataIntegrityViolationException.class)
-        .rootCause()
-        .isInstanceOfSatisfying(
-            SQLException.class,
-            cause -> assertThat(cause.getSQLState()).isEqualTo(NOT_NULL_VIOLATION));
   }
 
   @Test

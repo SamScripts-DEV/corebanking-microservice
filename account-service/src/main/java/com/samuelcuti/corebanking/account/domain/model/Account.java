@@ -33,6 +33,8 @@ public class Account {
   private static final String INVALID_INITIAL_BALANCE_MESSAGE =
       "Initial balance must be zero or positive, with at most %d decimals and %d integer digits"
           .formatted(MONEY_SCALE, MONEY_INTEGER_DIGITS);
+  private static final String MISSING_TYPE_MESSAGE = "Account type is required";
+  private static final String MISSING_CUSTOMER_ID_MESSAGE = "Customer id is required";
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -74,10 +76,10 @@ public class Account {
   private Account(
       String accountNumber, AccountType type, BigDecimal initialBalance, UUID customerId) {
     this.accountNumber = requireValidAccountNumber(accountNumber);
-    this.type = type;
+    this.type = requirePresent(type, MISSING_TYPE_MESSAGE);
     this.initialBalance = toInitialBalance(initialBalance);
     this.availableBalance = this.initialBalance;
-    this.customerId = customerId;
+    this.customerId = requirePresent(customerId, MISSING_CUSTOMER_ID_MESSAGE);
     this.active = true;
   }
 
@@ -88,13 +90,16 @@ public class Account {
 
   public void changeType(AccountType newType) {
     ensureActive();
-    this.type = newType;
+    this.type = requirePresent(newType, MISSING_TYPE_MESSAGE);
   }
 
   public void changeInitialBalance(BigDecimal newInitialBalance) {
     ensureActive();
-    this.initialBalance = toInitialBalance(newInitialBalance);
-    this.availableBalance = this.initialBalance;
+    BigDecimal normalized = toInitialBalance(newInitialBalance);
+    if (normalized.compareTo(initialBalance) != 0) {
+      this.initialBalance = normalized;
+      this.availableBalance = normalized;
+    }
   }
 
   public void deactivate() {
@@ -148,6 +153,13 @@ public class Account {
       throw new IllegalArgumentException(INVALID_ACCOUNT_NUMBER_MESSAGE);
     }
     return candidate;
+  }
+
+  private static <T> T requirePresent(T value, String message) {
+    if (value == null) {
+      throw new IllegalArgumentException(message);
+    }
+    return value;
   }
 
   private static BigDecimal toInitialBalance(BigDecimal amount) {

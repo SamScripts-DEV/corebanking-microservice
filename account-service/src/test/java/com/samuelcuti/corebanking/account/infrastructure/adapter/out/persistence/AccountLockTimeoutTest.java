@@ -17,9 +17,12 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
@@ -33,6 +36,7 @@ import org.springframework.transaction.support.TransactionTemplate;
   CustomerSnapshotPersistenceAdapter.class
 })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
+@ExtendWith(OutputCaptureExtension.class)
 class AccountLockTimeoutTest {
 
   private static final UUID JOSE_LEMA_ID = UUID.fromString("9a3e5c1b-7d2f-4b8a-a6e4-2c1f0d9b7e35");
@@ -48,6 +52,8 @@ class AccountLockTimeoutTest {
       "SELECT id FROM account WHERE account_number = :accountNumber FOR UPDATE";
   private static final String DELETE_ACCOUNTS = "DELETE FROM account";
   private static final String ACCOUNT_NUMBER_PARAMETER = "accountNumber";
+  private static final String LOCK_NOT_ACQUIRED_LOG = "Lock not acquired for account 478758";
+  private static final String POSTGRES_LOCK_TIMEOUT_CAUSE = "lock timeout";
 
   private final AccountRepository accounts;
   private final TestEntityManager entityManager;
@@ -70,7 +76,8 @@ class AccountLockTimeoutTest {
   }
 
   @Test
-  void findLockedByAccountNumberFailsWithAccountBusyWhenLockIsHeldBeyondTimeout() {
+  void findLockedByAccountNumberFailsWithAccountBusyWhenLockIsHeldBeyondTimeout(
+      CapturedOutput output) {
     transactionTemplate.executeWithoutResult(status -> accounts.save(joseLemaSavings()));
 
     LockAttempt attempt = lockAttemptWhileJoseLemaSavingsIsHeld();
@@ -79,6 +86,7 @@ class AccountLockTimeoutTest {
         .isExactlyInstanceOf(AccountBusyException.class)
         .hasMessage(ACCOUNT_BUSY_CODE);
     assertThat(attempt.waited()).isBetween(LOCK_TIMEOUT.minus(TIMER_TOLERANCE), MAXIMUM_WAIT);
+    assertThat(output.getOut()).contains(LOCK_NOT_ACQUIRED_LOG, POSTGRES_LOCK_TIMEOUT_CAUSE);
   }
 
   private LockAttempt lockAttemptWhileJoseLemaSavingsIsHeld() {

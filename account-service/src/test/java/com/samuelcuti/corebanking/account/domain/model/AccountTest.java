@@ -41,6 +41,8 @@ class AccountTest {
   private static final int MONEY_SCALE = 2;
   private static final String INVALID_ACCOUNT_NUMBER_MESSAGE = "Account number";
   private static final String INVALID_INITIAL_BALANCE_MESSAGE = "Initial balance";
+  private static final String MISSING_TYPE_MESSAGE = "Account type";
+  private static final String MISSING_CUSTOMER_ID_MESSAGE = "Customer id";
   private static final String ACCOUNT_HAS_BALANCE_CODE = "ACCOUNT_HAS_BALANCE";
   private static final String ACCOUNT_INACTIVE_CODE = "ACCOUNT_INACTIVE";
   private static final String TAMPERED_ARGUMENT = "000000";
@@ -134,6 +136,23 @@ class AccountTest {
   }
 
   @Test
+  void openRejectsMissingType() {
+    assertThatIllegalArgumentException()
+        .isThrownBy(() ->
+            Account.open(JOSE_LEMA_SAVINGS_NUMBER, null, JOSE_LEMA_INITIAL_BALANCE, JOSE_LEMA_ID))
+        .withMessageContaining(MISSING_TYPE_MESSAGE);
+  }
+
+  @Test
+  void openRejectsMissingCustomerId() {
+    assertThatIllegalArgumentException()
+        .isThrownBy(() ->
+            Account.open(
+                JOSE_LEMA_SAVINGS_NUMBER, AccountType.SAVINGS, JOSE_LEMA_INITIAL_BALANCE, null))
+        .withMessageContaining(MISSING_CUSTOMER_ID_MESSAGE);
+  }
+
+  @Test
   void deactivateMarksAccountWithZeroBalanceInactive() {
     Account account = juanOsorioSavings();
 
@@ -186,6 +205,16 @@ class AccountTest {
 
     assertThat(exception.errorCode()).isEqualTo(ACCOUNT_INACTIVE_CODE);
     assertThat(exception.messageArguments()).containsExactly(JUAN_OSORIO_SAVINGS_NUMBER);
+    assertThat(account.type()).isEqualTo(AccountType.SAVINGS);
+  }
+
+  @Test
+  void changeTypeRejectsMissingTypeAndKeepsCurrentOne() {
+    Account account = joseLemaSavings();
+
+    assertThatIllegalArgumentException()
+        .isThrownBy(() -> account.changeType(null))
+        .withMessageContaining(MISSING_TYPE_MESSAGE);
     assertThat(account.type()).isEqualTo(AccountType.SAVINGS);
   }
 
