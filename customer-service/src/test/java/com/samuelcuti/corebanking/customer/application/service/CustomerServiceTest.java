@@ -16,14 +16,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.mockito.AdditionalAnswers.returnsFirstArg;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import com.samuelcuti.corebanking.customer.application.port.in.RegisterCustomerCommand;
 import com.samuelcuti.corebanking.customer.application.port.in.ReplaceCustomerCommand;
 import com.samuelcuti.corebanking.customer.application.port.in.UpdateCustomerCommand;
+import com.samuelcuti.corebanking.customer.application.port.out.CustomerEventPublisher;
 import com.samuelcuti.corebanking.customer.application.port.out.CustomerRepository;
 import com.samuelcuti.corebanking.customer.application.port.out.PasswordHasher;
 import com.samuelcuti.corebanking.customer.domain.exception.CustomerInactiveException;
@@ -40,6 +43,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
@@ -78,12 +82,14 @@ class CustomerServiceTest {
 
   @Mock private CustomerRepository customerRepository;
   @Mock private PasswordHasher passwordHasher;
+  @Mock private CustomerEventPublisher customerEventPublisher;
 
   private CustomerService customerService;
 
   @BeforeEach
   void createService() {
-    customerService = new CustomerService(customerRepository, passwordHasher);
+    customerService =
+        new CustomerService(customerRepository, passwordHasher, customerEventPublisher);
   }
 
   @Nested
@@ -102,7 +108,10 @@ class CustomerServiceTest {
       assertThat(registered.active()).isTrue();
       assertThat(registered.version()).isEqualTo(INITIAL_VERSION);
       assertThat(passwordHashOf(registered)).isEqualTo(JOSE_LEMA_PASSWORD_HASH);
-      verify(customerRepository).save(registered);
+      InOrder savedThenPublished = inOrder(customerRepository, customerEventPublisher);
+      savedThenPublished.verify(customerRepository).save(registered);
+      savedThenPublished.verify(customerEventPublisher).publishCreated(registered);
+      verifyNoMoreInteractions(customerEventPublisher);
     }
 
     @Test
@@ -119,6 +128,7 @@ class CustomerServiceTest {
       assertThat(exception.messageArguments()).containsExactly(JOSE_LEMA_IDENTIFICATION);
       verifyNoInteractions(passwordHasher);
       verify(customerRepository, never()).save(any());
+      verifyNoInteractions(customerEventPublisher);
     }
 
     @Test
@@ -132,7 +142,7 @@ class CustomerServiceTest {
               () -> customerService.register(withWrongCheckDigit));
 
       assertThat(exception.errorCode()).isEqualTo(INVALID_IDENTIFICATION_CODE);
-      verifyNoInteractions(customerRepository, passwordHasher);
+      verifyNoInteractions(customerRepository, passwordHasher, customerEventPublisher);
     }
   }
 
@@ -199,6 +209,7 @@ class CustomerServiceTest {
               RELOCATED_PHONE);
       assertThat(passwordHashOf(replaced)).isEqualTo(NEW_PASSWORD_HASH);
       assertThat(replaced.version()).isEqualTo(VERSION_AFTER_TWO_CHANGES);
+      verifyUpdatedPublishedOnceAfterSave(replaced);
     }
 
     @Test
@@ -240,6 +251,7 @@ class CustomerServiceTest {
       assertThat(joseLema.version()).isEqualTo(INITIAL_VERSION);
       verifyNoInteractions(passwordHasher);
       verify(customerRepository, never()).save(any());
+      verifyNoInteractions(customerEventPublisher);
     }
 
     @Test
@@ -255,6 +267,7 @@ class CustomerServiceTest {
       assertCustomerNotFound(exception);
       verifyNoInteractions(passwordHasher);
       verify(customerRepository, never()).save(any());
+      verifyNoInteractions(customerEventPublisher);
     }
 
     @Test
@@ -273,6 +286,7 @@ class CustomerServiceTest {
       assertThat(inactiveJoseLema.version()).isEqualTo(VERSION_AFTER_ONE_CHANGE);
       verifyNoInteractions(passwordHasher);
       verify(customerRepository, never()).save(any());
+      verifyNoInteractions(customerEventPublisher);
     }
   }
 
@@ -292,6 +306,7 @@ class CustomerServiceTest {
       assertThat(updated.version()).isEqualTo(INITIAL_VERSION);
       verify(customerRepository, never()).existsByIdentification(any());
       verify(customerRepository, never()).save(any());
+      verifyNoInteractions(customerEventPublisher);
       verifyNoInteractions(passwordHasher);
     }
 
@@ -317,6 +332,7 @@ class CustomerServiceTest {
       assertThat(updated.version()).isEqualTo(VERSION_AFTER_ONE_CHANGE);
       verify(customerRepository, never()).existsByIdentification(any());
       verifyNoInteractions(passwordHasher);
+      verifyUpdatedPublishedOnceAfterSave(updated);
     }
 
     @Test
@@ -334,6 +350,7 @@ class CustomerServiceTest {
       assertThat(passwordHashOf(updated)).isEqualTo(NEW_PASSWORD_HASH);
       assertThat(updated.version()).isEqualTo(VERSION_AFTER_ONE_CHANGE);
       verify(customerRepository, never()).existsByIdentification(any());
+      verifyUpdatedPublishedOnceAfterSave(updated);
     }
 
     @Test
@@ -357,6 +374,7 @@ class CustomerServiceTest {
       assertThat(updated.address()).isEqualTo(RELOCATED_ADDRESS);
       assertThat(passwordHashOf(updated)).isEqualTo(NEW_PASSWORD_HASH);
       assertThat(updated.version()).isEqualTo(VERSION_AFTER_TWO_CHANGES);
+      verifyUpdatedPublishedOnceAfterSave(updated);
     }
 
     @Test
@@ -384,6 +402,7 @@ class CustomerServiceTest {
       assertThat(joseLema.version()).isEqualTo(INITIAL_VERSION);
       verifyNoInteractions(passwordHasher);
       verify(customerRepository, never()).save(any());
+      verifyNoInteractions(customerEventPublisher);
     }
 
     @Test
@@ -399,6 +418,7 @@ class CustomerServiceTest {
 
       assertCustomerNotFound(exception);
       verify(customerRepository, never()).save(any());
+      verifyNoInteractions(customerEventPublisher);
     }
 
     @Test
@@ -416,6 +436,7 @@ class CustomerServiceTest {
       assertThat(joseLema.age()).isEqualTo(JOSE_LEMA_AGE);
       assertThat(joseLema.version()).isEqualTo(INITIAL_VERSION);
       verify(customerRepository, never()).save(any());
+      verifyNoInteractions(customerEventPublisher);
     }
   }
 
@@ -425,12 +446,15 @@ class CustomerServiceTest {
     @Test
     void marksCustomerInactiveAtVersionTwoAndSavesIt() {
       Customer joseLema = givenStored(aCustomer().build());
+      givenSaveReturnsItsArgument();
 
       customerService.deactivate(joseLema.customerId());
 
       assertThat(joseLema.active()).isFalse();
       assertThat(joseLema.version()).isEqualTo(VERSION_AFTER_ONE_CHANGE);
       verify(customerRepository).save(joseLema);
+      verify(customerEventPublisher).publishDeactivated(joseLema);
+      verifyNoMoreInteractions(customerEventPublisher);
     }
 
     @Test
@@ -444,6 +468,7 @@ class CustomerServiceTest {
 
       assertCustomerNotFound(exception);
       verify(customerRepository, never()).save(any());
+      verifyNoInteractions(customerEventPublisher);
     }
 
     @Test
@@ -458,7 +483,15 @@ class CustomerServiceTest {
       assertThat(exception.errorCode()).isEqualTo(CUSTOMER_INACTIVE_CODE);
       assertThat(inactiveJoseLema.version()).isEqualTo(VERSION_AFTER_ONE_CHANGE);
       verify(customerRepository, never()).save(any());
+      verifyNoInteractions(customerEventPublisher);
     }
+  }
+
+  private void verifyUpdatedPublishedOnceAfterSave(Customer customer) {
+    InOrder savedThenPublished = inOrder(customerRepository, customerEventPublisher);
+    savedThenPublished.verify(customerRepository).save(customer);
+    savedThenPublished.verify(customerEventPublisher).publishUpdated(customer);
+    verifyNoMoreInteractions(customerEventPublisher);
   }
 
   private Customer givenStored(Customer customer) {
