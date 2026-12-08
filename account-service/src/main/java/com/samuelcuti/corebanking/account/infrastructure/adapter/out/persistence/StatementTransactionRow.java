@@ -1,6 +1,6 @@
 package com.samuelcuti.corebanking.account.infrastructure.adapter.out.persistence;
 
-import com.samuelcuti.corebanking.account.application.port.out.StatementTransaction;
+import com.samuelcuti.corebanking.account.domain.model.StatementTransaction;
 import com.samuelcuti.corebanking.account.domain.model.TransactionStatus;
 import com.samuelcuti.corebanking.account.domain.model.TransactionType;
 import java.math.BigDecimal;

@@ -5,9 +5,9 @@ import static java.util.stream.Collectors.mapping;
 import static java.util.stream.Collectors.toList;
 
 import com.samuelcuti.corebanking.account.application.port.out.AccountStatementRepository;
-import com.samuelcuti.corebanking.account.application.port.out.StatementAccount;
-import com.samuelcuti.corebanking.account.application.port.out.StatementTransaction;
 import com.samuelcuti.corebanking.account.domain.model.ReportPeriod;
+import com.samuelcuti.corebanking.account.domain.model.StatementAccount;
+import com.samuelcuti.corebanking.account.domain.model.StatementTransaction;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;

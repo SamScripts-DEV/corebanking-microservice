@@ -1,6 +1,5 @@
-package com.samuelcuti.corebanking.account.application.port.out;
+package com.samuelcuti.corebanking.account.domain.model;
 
-import com.samuelcuti.corebanking.account.domain.model.AccountType;
 import java.math.BigDecimal;
 import java.util.List;
 

@@ -1,7 +1,5 @@
-package com.samuelcuti.corebanking.account.application.port.out;
+package com.samuelcuti.corebanking.account.domain.model;
 
-import com.samuelcuti.corebanking.account.domain.model.TransactionStatus;
-import com.samuelcuti.corebanking.account.domain.model.TransactionType;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;

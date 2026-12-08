@@ -1,11 +1,8 @@
-package com.samuelcuti.corebanking.account.application.port.out;
+package com.samuelcuti.corebanking.account.domain.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
-import com.samuelcuti.corebanking.account.domain.model.AccountType;
-import com.samuelcuti.corebanking.account.domain.model.TransactionStatus;
-import com.samuelcuti.corebanking.account.domain.model.TransactionType;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
