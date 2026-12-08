@@ -22,6 +22,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.common.KafkaException;
+import org.apache.kafka.common.errors.RecordTooLargeException;
+import org.apache.kafka.common.errors.TimeoutException;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,12 +38,14 @@ import org.mockito.BDDMockito.BDDMyOngoingStubbing;
 import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.SendResult;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionStatus;
 
-@ExtendWith(MockitoExtension.class)
+@ExtendWith({MockitoExtension.class, OutputCaptureExtension.class})
 class OutboxRelayTest {
 
   private static final String TOPIC = "customer-events";
@@ -60,6 +64,9 @@ class OutboxRelayTest {
   private static final String VALID_TRACE_ID = "4bf92f3577b34da6a3ce929d0e0e4736";
   private static final String PAYLOAD_TEMPLATE = "{\"payload\":{\"name\":\"%s\"}}";
   private static final String BROKER_UNAVAILABLE = "broker unavailable";
+  private static final String RECORD_TOO_LARGE = "record too large";
+  private static final String PENDING_WARNING = "remains pending";
+  private static final String BLOCKING_ERROR = "cannot be delivered and blocks the outbox";
 
   @Mock private OutboxEventRepository outboxEvents;
   @Mock private KafkaTemplate<String, String> kafkaTemplate;
@@ -155,8 +162,41 @@ class OutboxRelayTest {
 
     relay.relayPendingEvents();
 
-    verify(kafkaTemplate).send(anyRecord());
+    verify(kafkaTemplate, times(2)).send(anyRecord());
     assertStillPending(joseLemaCreated, joseLemaUpdated);
+  }
+
+  @Test
+  void relayDispatchesWholeBatchBeforeAwaitingAndMarksOnlyConfirmedEventsInOrder() {
+    OutboxEvent joseLemaCreated = joseLemaCreated();
+    OutboxEvent marianelaMontalvoCreated = marianelaMontalvoCreated();
+    givenPendingBatch(joseLemaCreated, marianelaMontalvoCreated);
+    givenKafkaReplies().willReturn(new CompletableFuture<>()).willReturn(confirmed());
+
+    relay.relayPendingEvents();
+
+    verify(kafkaTemplate, times(2)).send(anyRecord());
+    assertStillPending(joseLemaCreated, marianelaMontalvoCreated);
+  }
+
+  @Test
+  void relayReportsTransientFailureAsPendingWarning(CapturedOutput output) {
+    givenPendingBatch(joseLemaCreated());
+    givenKafkaReplies().willReturn(rejectedBy(new TimeoutException(BROKER_UNAVAILABLE)));
+
+    relay.relayPendingEvents();
+
+    assertThat(output).contains(PENDING_WARNING).doesNotContain(BLOCKING_ERROR);
+  }
+
+  @Test
+  void relayReportsPermanentFailureAsBlockingError(CapturedOutput output) {
+    givenPendingBatch(joseLemaCreated());
+    givenKafkaReplies().willReturn(rejectedBy(new RecordTooLargeException(RECORD_TOO_LARGE)));
+
+    relay.relayPendingEvents();
+
+    assertThat(output).contains(BLOCKING_ERROR, RECORD_TOO_LARGE);
   }
 
   @ParameterizedTest
@@ -184,7 +224,7 @@ class OutboxRelayTest {
     relay.relayPendingEvents();
 
     assertThat(Thread.interrupted()).isTrue();
-    verify(kafkaTemplate).send(anyRecord());
+    verify(kafkaTemplate, times(2)).send(anyRecord());
     assertStillPending(joseLemaCreated, joseLemaUpdated);
   }
 
@@ -221,7 +261,11 @@ class OutboxRelayTest {
   }
 
   private static CompletableFuture<SendResult<String, String>> rejected() {
-    return CompletableFuture.failedFuture(new KafkaException(BROKER_UNAVAILABLE));
+    return rejectedBy(new KafkaException(BROKER_UNAVAILABLE));
+  }
+
+  private static CompletableFuture<SendResult<String, String>> rejectedBy(Exception cause) {
+    return CompletableFuture.failedFuture(cause);
   }
 
   private static CompletableFuture<SendResult<String, String>> interruptedBeforeConfirmation() {

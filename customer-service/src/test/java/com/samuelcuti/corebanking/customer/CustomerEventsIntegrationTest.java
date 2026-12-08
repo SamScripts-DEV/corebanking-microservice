@@ -1,6 +1,7 @@
 package com.samuelcuti.corebanking.customer;
 
 import static com.samuelcuti.corebanking.customer.domain.model.CustomerTestBuilder.MARIANELA_MONTALVO_NAME;
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
@@ -56,7 +57,9 @@ class CustomerEventsIntegrationTest {
   private static final Duration DELIVERY_TIMEOUT = Duration.ofSeconds(30);
   private static final Duration KAFKA_OUTAGE = Duration.ofSeconds(8);
   private static final Duration KAFKA_OUTAGE_LIMIT = Duration.ofSeconds(10);
-  private static final String RELAY_KEPT_EVENT_PENDING = "remains pending";
+  private static final String RELAY_KEPT_CUSTOMER_EVENT_PENDING = "of customer %s remains pending";
+  private static final String TRACE_ID_PATH = "$.traceId";
+  private static final String TRACE_ID_HEADER = "traceId";
   private static final String MARIANELA_MONTALVO_JSON =
       """
       {
@@ -107,8 +110,12 @@ class CustomerEventsIntegrationTest {
   void registeringMarianelaMontalvoPublishesCustomerCreatedKeyedByCustomerId() {
     UUID customerId = register(MARIANELA_MONTALVO_JSON);
 
-    DocumentContext envelope = JsonPath.parse(awaitEventOf(customerId).value());
+    ConsumerRecord<String, String> event = awaitEventOf(customerId);
+    DocumentContext envelope = JsonPath.parse(event.value());
 
+    assertThat(event.headers().lastHeader(TRACE_ID_HEADER)).isNotNull();
+    assertThat(new String(event.headers().lastHeader(TRACE_ID_HEADER).value(), UTF_8))
+        .isEqualTo(envelope.read(TRACE_ID_PATH, String.class));
     assertThat(envelope.read(TYPE_PATH, String.class)).isEqualTo(CUSTOMER_CREATED);
     assertThat(envelope.read(VERSION_PATH, Integer.class)).isEqualTo(FIRST_VERSION);
     assertThat(envelope.read(AGGREGATE_ID_PATH, String.class)).isEqualTo(customerId.toString());
@@ -133,7 +140,7 @@ class CustomerEventsIntegrationTest {
 
     await().atMost(DELIVERY_TIMEOUT).until(() -> isPublished(customerId));
     assertThat(awaitEventOf(customerId).key()).isEqualTo(customerId.toString());
-    assertThat(output).contains(RELAY_KEPT_EVENT_PENDING);
+    assertThat(output).contains(RELAY_KEPT_CUSTOMER_EVENT_PENDING.formatted(customerId));
   }
 
   private UUID register(String customerJson) {

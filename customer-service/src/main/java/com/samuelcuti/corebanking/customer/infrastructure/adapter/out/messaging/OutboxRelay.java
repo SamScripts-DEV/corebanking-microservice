@@ -4,13 +4,19 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.common.KafkaException;
+import org.apache.kafka.common.errors.RetriableException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -18,6 +24,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Component
+@ConditionalOnProperty(name = OutboxProperties.RELAY_ENABLED, havingValue = "true")
 final class OutboxRelay {
 
   static final String TRACE_ID_HEADER = "traceId";
@@ -49,36 +56,69 @@ final class OutboxRelay {
   }
 
   private void publishNextBatch() {
-    for (OutboxEvent event :
-        outboxEventRepository.lockNextUnpublishedBatch(outboxProperties.batchSize())) {
-      if (!confirmedByKafka(event)) {
+    List<Delivery> deliveries =
+        dispatch(outboxEventRepository.lockNextUnpublishedBatch(outboxProperties.batchSize()));
+    long deadline = System.nanoTime() + outboxProperties.sendTimeout().toNanos();
+    for (Delivery delivery : deliveries) {
+      if (!confirmedBefore(deadline, delivery)) {
         return;
       }
-      event.markPublished(Instant.now(clock).truncatedTo(ChronoUnit.MICROS));
+      delivery.event().markPublished(Instant.now(clock).truncatedTo(ChronoUnit.MICROS));
     }
   }
 
-  private boolean confirmedByKafka(OutboxEvent event) {
+  private List<Delivery> dispatch(List<OutboxEvent> batch) {
+    List<Delivery> deliveries = new ArrayList<>();
+    for (OutboxEvent event : batch) {
+      try {
+        CompletableFuture<?> acknowledgement = kafkaTemplate.send(toProducerRecord(event));
+        deliveries.add(new Delivery(event, acknowledgement));
+        if (acknowledgement.isCompletedExceptionally()) {
+          return deliveries;
+        }
+      } catch (KafkaException | org.springframework.kafka.KafkaException failure) {
+        reportPending(event, failure);
+        return deliveries;
+      }
+    }
+    return deliveries;
+  }
+
+  private boolean confirmedBefore(long deadline, Delivery delivery) {
     try {
-      kafkaTemplate
-          .send(toProducerRecord(event))
-          .get(outboxProperties.sendTimeout().toMillis(), TimeUnit.MILLISECONDS);
+      delivery
+          .acknowledgement()
+          .get(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);
       return true;
-    } catch (ExecutionException
-        | TimeoutException
-        | KafkaException
-        | org.springframework.kafka.KafkaException failure) {
+    } catch (ExecutionException | TimeoutException failure) {
+      reportPending(delivery.event(), failure);
+      return false;
+    } catch (InterruptedException interruption) {
+      Thread.currentThread().interrupt();
+      LOG.warn("Outbox relay interrupted, event {} remains pending", delivery.event().getId());
+      return false;
+    }
+  }
+
+  private static void reportPending(OutboxEvent event, Exception failure) {
+    Throwable cause = NestedExceptionUtils.getMostSpecificCause(failure);
+    if (isTransient(failure, cause)) {
       LOG.warn(
           "Outbox event {} of customer {} remains pending: {}",
           event.getId(),
           event.aggregateId(),
-          failure.getMessage());
-      return false;
-    } catch (InterruptedException interruption) {
-      Thread.currentThread().interrupt();
-      LOG.warn("Outbox relay interrupted, event {} remains pending", event.getId());
-      return false;
+          cause.toString());
+    } else {
+      LOG.error(
+          "Outbox event {} of customer {} cannot be delivered and blocks the outbox: {}",
+          event.getId(),
+          event.aggregateId(),
+          cause.toString());
     }
+  }
+
+  private static boolean isTransient(Exception failure, Throwable cause) {
+    return failure instanceof TimeoutException || cause instanceof RetriableException;
   }
 
   private ProducerRecord<String, String> toProducerRecord(OutboxEvent event) {
@@ -91,4 +131,6 @@ final class OutboxRelay {
     }
     return producerRecord;
   }
+
+  private record Delivery(OutboxEvent event, CompletableFuture<?> acknowledgement) {}
 }

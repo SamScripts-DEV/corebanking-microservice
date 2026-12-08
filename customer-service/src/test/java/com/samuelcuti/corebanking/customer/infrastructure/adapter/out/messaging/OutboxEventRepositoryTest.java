@@ -48,6 +48,7 @@ class OutboxEventRepositoryTest {
   private static final int ONE_EVENT = 1;
   private static final int TWO_EVENTS = 2;
   private static final int WHOLE_BATCH = 100;
+  private static final long JOSE_LEMA_PENDING_EVENTS = 3L;
   private static final long COMPETING_RELAY_TIMEOUT_SECONDS = 5L;
 
   private final OutboxEventRepository outboxEvents;
@@ -82,6 +83,7 @@ class OutboxEventRepositoryTest {
     List<UUID> locked = lockedIdsInNewTransaction(TWO_EVENTS);
 
     assertThat(locked).containsExactly(JOSE_LEMA_CREATED_ID, JOSE_LEMA_UPDATED_ID);
+    assertThat(outboxEvents.countByPublishedAtIsNull()).isEqualTo(JOSE_LEMA_PENDING_EVENTS);
   }
 
   @Test

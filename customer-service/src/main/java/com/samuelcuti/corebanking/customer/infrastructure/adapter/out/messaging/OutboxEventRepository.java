@@ -21,4 +21,6 @@ interface OutboxEventRepository extends JpaRepository<OutboxEvent, UUID> {
           """,
       nativeQuery = true)
   List<OutboxEvent> lockNextUnpublishedBatch(@Param("batchSize") int batchSize);
+
+  long countByPublishedAtIsNull();
 }

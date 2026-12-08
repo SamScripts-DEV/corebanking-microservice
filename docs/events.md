@@ -101,12 +101,13 @@ Se publica al desactivar un cliente (`DELETE /api/clientes/{customerId}`). Las c
 ## Garantía de entrega
 
 - **Transactional Outbox:** el evento se guarda en la tabla `outbox_event` en la misma transacción que el cambio del cliente. Si el cambio se confirma, el evento existe; si se revierte, el evento también.
-- **Relay:** un proceso programado toma cada segundo un lote de hasta 100 eventos pendientes, en orden de inserción, con `FOR UPDATE SKIP LOCKED`, para que varias instancias no tomen las mismas filas. Envía cada evento, espera la confirmación del broker (`acks=all`, productor idempotente) y marca `published_at`. Si un envío falla, el lote se detiene y los eventos restantes se reintentan en el ciclo siguiente.
-- **Al-menos-una-vez:** si el relay se detiene después de publicar y antes de marcar la fila, el evento se publica de nuevo. El consumidor reconoce los duplicados por `eventId` y `version`.
+- **Relay:** un proceso programado toma cada segundo un lote de hasta 100 eventos pendientes, en orden de inserción, con `FOR UPDATE SKIP LOCKED`, para que varias instancias no tomen las mismas filas. Envía el lote completo y luego espera, en orden y con un plazo común, la confirmación del broker (`acks=all`, productor idempotente). Marca `published_at` solo en los eventos confirmados antes del primer fallo; ese evento y los siguientes se reintentan en el ciclo siguiente.
+- **Al-menos-una-vez:** si un evento posterior a un fallo llegó al broker, o si el relay se detiene después de publicar y antes de marcar la fila, el evento se publica de nuevo. El consumidor reconoce los duplicados por `eventId` y `version`.
+- **Fallos permanentes:** un error que Kafka no considera reintentable (por ejemplo, un mensaje demasiado grande) se registra con nivel `ERROR`. La métrica `outbox.pending` expone el número de eventos pendientes para alertar si la cola deja de avanzar.
 - **Orden:** con una sola instancia del relay, los eventos de un cliente llegan en orden. Con varias instancias, un evento posterior puede adelantarse; la regla de versión descarta el anterior sin pérdida de estado.
 
 ## Limitaciones conocidas
 
-- Un mensaje que el broker rechace de forma permanente detiene la cola en cada ciclo, porque el relay no salta eventos para preservar el orden.
+- Un mensaje que el broker rechace de forma permanente detiene la cola en cada ciclo, porque el relay no salta eventos para preservar el orden. El caso queda visible en el log de errores y en la métrica `outbox.pending`, pero requiere intervención manual.
 - La tabla `outbox_event` crece sin límite. Queda como mejora un proceso que elimine los eventos publicados con cierta antigüedad.
 - El broker es un único nodo sin replicación; su caída retrasa la publicación, pero no pierde eventos, que siguen pendientes en el outbox.
