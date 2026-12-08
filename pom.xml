@@ -32,6 +32,12 @@
 					<groupId>org.jacoco</groupId>
 					<artifactId>jacoco-maven-plugin</artifactId>
 					<version>${jacoco.version}</version>
+					<configuration>
+						<excludes>
+							<exclude>**/*Application.class</exclude>
+							<exclude>**/infrastructure/config/**</exclude>
+						</excludes>
+					</configuration>
 					<executions>
 						<execution>
 							<id>prepare-agent</id>
@@ -44,12 +50,6 @@
 							<goals>
 								<goal>report</goal>
 							</goals>
-							<configuration>
-								<excludes>
-									<exclude>**/*Application.class</exclude>
-									<exclude>**/infrastructure/config/**</exclude>
-								</excludes>
-							</configuration>
 						</execution>
 						<execution>
 							<id>check</id>
@@ -57,10 +57,6 @@
 								<goal>check</goal>
 							</goals>
 							<configuration>
-								<excludes>
-									<exclude>**/*Application.class</exclude>
-									<exclude>**/infrastructure/config/**</exclude>
-								</excludes>
 								<rules>
 									<rule>
 										<element>BUNDLE</element>
