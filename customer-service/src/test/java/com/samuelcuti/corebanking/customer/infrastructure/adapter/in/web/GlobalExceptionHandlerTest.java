@@ -13,6 +13,7 @@ import com.samuelcuti.corebanking.customer.application.port.in.ListCustomersUseC
 import com.samuelcuti.corebanking.customer.application.port.in.RegisterCustomerUseCase;
 import com.samuelcuti.corebanking.customer.application.port.in.ReplaceCustomerUseCase;
 import com.samuelcuti.corebanking.customer.application.port.in.UpdateCustomerUseCase;
+import com.samuelcuti.corebanking.customer.domain.exception.ConcurrentCustomerUpdateException;
 import com.samuelcuti.corebanking.customer.domain.exception.CustomerInactiveException;
 import com.samuelcuti.corebanking.customer.domain.exception.CustomerNotFoundException;
 import com.samuelcuti.corebanking.customer.domain.exception.DomainException;
@@ -80,7 +81,7 @@ class GlobalExceptionHandlerTest {
   private static final String MIN_PASSWORD_LENGTH_MESSAGE = "debe tener al menos 4 caracteres";
   private static final String MAX_PASSWORD_BYTES_MESSAGE = "no debe superar 72 bytes";
   private static final String UNSUPPORTED_SORT_MESSAGE =
-      "solo se puede ordenar por name, identification o age";
+      "solo se puede ordenar por name, identification, age";
   private static final String MALFORMED_CUSTOMER_ID_DETAIL =
       "El parámetro customerId no tiene un formato válido";
   private static final String UNREADABLE_BODY_DETAIL =
@@ -91,6 +92,11 @@ class GlobalExceptionHandlerTest {
   private static final String VALIDATION_ERROR_TYPE = ERROR_TYPE_BASE + "validation-error";
   private static final String VALIDATION_ERROR_DETAIL = "La solicitud contiene datos inválidos";
   private static final String METHOD_NOT_ALLOWED_TYPE = ERROR_TYPE_BASE + "method-not-allowed";
+  private static final String INTERNAL_ERROR = "INTERNAL_ERROR";
+  private static final String INTERNAL_ERROR_TYPE = ERROR_TYPE_BASE + "internal-error";
+  private static final String INTERNAL_ERROR_DETAIL =
+      "Ocurrió un error inesperado. Intente nuevamente más tarde";
+  private static final String UNEXPECTED_FAILURE_CAUSE = "connection to customer_db refused";
 
   private static final String REQUEST_WITHOUT_NAME_JSON =
       """
@@ -292,6 +298,27 @@ class GlobalExceptionHandlerTest {
   }
 
   @Test
+  void unexpectedFailureBecomesInternalErrorWithoutLeakingItsCause() {
+    when(getCustomerUseCase.get(JOSE_LEMA_CUSTOMER_ID))
+        .thenThrow(new IllegalStateException(UNEXPECTED_FAILURE_CAUSE));
+
+    MvcTestResult result = mvc.get().uri(CUSTOMER_PATH, JOSE_LEMA_CUSTOMER_ID).exchange();
+
+    assertThat(result)
+        .hasStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+        .bodyText()
+        .doesNotContain(UNEXPECTED_FAILURE_CAUSE);
+    assertThat(result)
+        .bodyJson()
+        .extractingPath(ROOT_PATH)
+        .asMap()
+        .containsEntry(TYPE, INTERNAL_ERROR_TYPE)
+        .containsEntry(DETAIL, INTERNAL_ERROR_DETAIL)
+        .containsEntry(CODE, INTERNAL_ERROR)
+        .containsEntry(TRACE_ID, TRACE_ID_VALUE);
+  }
+
+  @Test
   void traceIdIsOmittedWithoutCurrentSpan() {
     when(tracer.currentSpan()).thenReturn(null);
     when(getCustomerUseCase.get(any()))
@@ -328,6 +355,14 @@ class GlobalExceptionHandlerTest {
             "IDENTIFICATION_ALREADY_EXISTS",
             "identification-already-exists",
             "Ya existe un cliente con la identificación " + JOSE_LEMA_IDENTIFICATION),
+        Arguments.of(
+            new ConcurrentCustomerUpdateException(JOSE_LEMA_CUSTOMER_ID),
+            HttpStatus.CONFLICT,
+            "CONCURRENT_UPDATE",
+            "concurrent-update",
+            "El cliente "
+                + JOSE_LEMA_CUSTOMER_ID
+                + " fue modificado por otra operación. Consulte sus datos e intente nuevamente"),
         Arguments.of(
             new CustomerInactiveException(JOSE_LEMA_CUSTOMER_ID),
             HttpStatus.UNPROCESSABLE_CONTENT,

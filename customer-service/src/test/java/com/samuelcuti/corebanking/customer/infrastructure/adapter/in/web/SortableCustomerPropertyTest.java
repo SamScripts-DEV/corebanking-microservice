@@ -1,7 +1,7 @@
 package com.samuelcuti.corebanking.customer.infrastructure.adapter.in.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.catchThrowableOfType;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -90,11 +90,8 @@ class SortableCustomerPropertyTest {
   void propertyOutsideWhitelistIsRejectedWithReceivedName(String property) {
     Sort apiSort = Sort.by(property);
 
-    UnsupportedSortPropertyException exception =
-        catchThrowableOfType(
-            UnsupportedSortPropertyException.class,
-            () -> SortableCustomerProperty.toEntitySort(apiSort));
-
-    assertThat(exception.property()).isEqualTo(property);
+    assertThatThrownBy(() -> SortableCustomerProperty.toEntitySort(apiSort))
+        .isInstanceOf(UnsupportedSortPropertyException.class)
+        .hasMessageContaining(property);
   }
 }

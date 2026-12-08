@@ -1,5 +1,6 @@
 package com.samuelcuti.corebanking.customer.infrastructure.adapter.in.web;
 
+import com.samuelcuti.corebanking.customer.domain.exception.ConcurrentCustomerUpdateException;
 import com.samuelcuti.corebanking.customer.domain.exception.CustomerInactiveException;
 import com.samuelcuti.corebanking.customer.domain.exception.CustomerNotFoundException;
 import com.samuelcuti.corebanking.customer.domain.exception.DomainException;
@@ -13,6 +14,8 @@ import java.time.Clock;
 import java.util.List;
 import java.util.Locale;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.HttpHeaders;
@@ -30,6 +33,8 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 @RestControllerAdvice
 final class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
+  private static final Logger LOG = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
   private static final String ERROR_TYPE_BASE = "https://api.corebanking.local/errors/";
   private static final String CODE = "code";
   private static final String TIMESTAMP = "timestamp";
@@ -37,6 +42,8 @@ final class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   private static final String ERRORS = "errors";
   private static final String VALIDATION_ERROR = "VALIDATION_ERROR";
   private static final String UNSUPPORTED_SORT_PROPERTY = "UNSUPPORTED_SORT_PROPERTY";
+  private static final String INTERNAL_ERROR = "INTERNAL_ERROR";
+  private static final String UNEXPECTED_ERROR_LOG = "Unexpected error while handling the request";
   private static final String SORT_FIELD = "sort";
   private static final char CODE_SEPARATOR = '_';
   private static final char SLUG_SEPARATOR = '-';
@@ -61,8 +68,11 @@ final class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return domainProblem(HttpStatus.NOT_FOUND, exception);
   }
 
-  @ExceptionHandler(IdentificationAlreadyExistsException.class)
-  ProblemDetail handleIdentificationAlreadyExists(IdentificationAlreadyExistsException exception) {
+  @ExceptionHandler({
+    IdentificationAlreadyExistsException.class,
+    ConcurrentCustomerUpdateException.class
+  })
+  ProblemDetail handleConflict(DomainException exception) {
     return domainProblem(HttpStatus.CONFLICT, exception);
   }
 
@@ -75,8 +85,21 @@ final class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   ProblemDetail handleUnsupportedSortProperty() {
     ProblemDetail problem =
         validationProblem(
-            List.of(new InvalidField(SORT_FIELD, message(UNSUPPORTED_SORT_PROPERTY))));
+            List.of(
+                new InvalidField(
+                    SORT_FIELD,
+                    message(
+                        UNSUPPORTED_SORT_PROPERTY, SortableCustomerProperty.supportedApiNames()))));
     complete(problem, VALIDATION_ERROR);
+    return problem;
+  }
+
+  @ExceptionHandler(Exception.class)
+  ProblemDetail handleUnexpected(Exception exception) {
+    LOG.error(UNEXPECTED_ERROR_LOG, exception);
+    ProblemDetail problem =
+        ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, message(INTERNAL_ERROR));
+    complete(problem, INTERNAL_ERROR);
     return problem;
   }
 
@@ -133,8 +156,8 @@ final class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
   }
 
-  private String message(String code) {
-    return messageSource.getMessage(code, null, LocaleContextHolder.getLocale());
+  private String message(String code, Object... arguments) {
+    return messageSource.getMessage(code, arguments, LocaleContextHolder.getLocale());
   }
 
   private static String codeFor(HttpStatusCode status) {

@@ -8,14 +8,7 @@ final class UnsupportedSortPropertyException extends RuntimeException {
 
   private static final String MESSAGE_FORMAT = "Unsupported sort property: %s";
 
-  private final String property;
-
   UnsupportedSortPropertyException(String property) {
     super(MESSAGE_FORMAT.formatted(property));
-    this.property = property;
-  }
-
-  String property() {
-    return property;
   }
 }
