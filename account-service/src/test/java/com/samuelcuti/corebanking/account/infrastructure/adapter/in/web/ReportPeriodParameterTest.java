@@ -27,6 +27,8 @@ class ReportPeriodParameterTest {
   private static final String UNPADDED_FROM = "2022-2-1,2022-02-10";
   private static final String NONEXISTENT_FROM = "2022-02-30,2022-03-01";
   private static final String SPACE_BEFORE_TO = "2022-02-01, 2022-02-10";
+  private static final String MINIMUM_SIGNED_YEARS = "-999999999-01-01,-999999999-01-02";
+  private static final String FIVE_DIGIT_SIGNED_YEARS = "+10000-01-01,+10000-01-02";
 
   private static final String INVERTED_PERIOD = "2022-02-10,2022-02-01";
   private static final String PERIOD_LONGER_THAN_ONE_YEAR = "2022-02-01,2023-02-01";
@@ -59,7 +61,9 @@ class ReportPeriodParameterTest {
         DAY_FIRST_FROM,
         UNPADDED_FROM,
         NONEXISTENT_FROM,
-        SPACE_BEFORE_TO
+        SPACE_BEFORE_TO,
+        MINIMUM_SIGNED_YEARS,
+        FIVE_DIGIT_SIGNED_YEARS
       })
   void toReportPeriodShouldFailKeepingParseCauseWhenBoundIsNotIsoDate(String value) {
     MalformedReportPeriodException exception =

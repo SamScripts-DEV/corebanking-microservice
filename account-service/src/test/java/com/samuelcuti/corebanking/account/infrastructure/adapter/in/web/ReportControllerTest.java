@@ -55,6 +55,8 @@ class ReportControllerTest {
   private static final String DAY_FIRST_FROM = "10/02/2022,2022-02-10";
   private static final String NONEXISTENT_FROM = "2022-02-30,2022-03-01";
   private static final String SPACE_BEFORE_TO = "2022-02-01, 2022-02-10";
+  private static final String MINIMUM_SIGNED_YEARS = "-999999999-01-01,-999999999-01-02";
+  private static final String FIVE_DIGIT_SIGNED_YEARS = "+10000-01-01,+10000-01-02";
   private static final String INVERTED_PERIOD = "2022-02-10,2022-02-01";
   private static final String PERIOD_LONGER_THAN_ONE_YEAR = "2022-02-01,2023-02-01";
 
@@ -223,7 +225,9 @@ class ReportControllerTest {
         EMPTY_VALUE,
         DAY_FIRST_FROM,
         NONEXISTENT_FROM,
-        SPACE_BEFORE_TO
+        SPACE_BEFORE_TO,
+        MINIMUM_SIGNED_YEARS,
+        FIVE_DIGIT_SIGNED_YEARS
       })
   void malformedPeriodShouldFailAsInvalidFechaWithoutCallingUseCase(String period) {
     MvcTestResult result = requestReport(MARIANELA_MONTALVO_ID, period);
