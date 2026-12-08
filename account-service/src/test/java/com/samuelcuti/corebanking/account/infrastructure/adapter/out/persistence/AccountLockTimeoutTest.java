@@ -33,6 +33,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Import({
   PostgresTestcontainersConfiguration.class,
   AccountPersistenceAdapter.class,
+  AccountStatementPersistenceAdapter.class,
   CustomerSnapshotPersistenceAdapter.class,
   TransactionPersistenceAdapter.class
 })
