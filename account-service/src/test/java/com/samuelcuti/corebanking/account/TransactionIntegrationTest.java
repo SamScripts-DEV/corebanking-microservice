@@ -39,7 +39,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 @SpringBootTest
 @Import({
   TestcontainersConfiguration.class,
-  CustomerEventsIntegrationTest.CustomerEventsTopicConfiguration.class
+  CustomerEventsIntegrationTest.CustomerEventsTopicConfiguration.class,
+  AdjustableClockConfiguration.class
 })
 class TransactionIntegrationTest {
 

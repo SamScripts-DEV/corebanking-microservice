@@ -77,7 +77,7 @@ public class CustomerSnapshot {
     return version;
   }
 
-  String name() {
+  public String name() {
     return name;
   }
 
