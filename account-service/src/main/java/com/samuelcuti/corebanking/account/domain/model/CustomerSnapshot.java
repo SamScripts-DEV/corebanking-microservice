@@ -54,6 +54,10 @@ public class CustomerSnapshot {
     return true;
   }
 
+  public boolean conflictsWith(CustomerRevision revision) {
+    return revision.version() == version && !revision.eventId().equals(lastEventId);
+  }
+
   public UUID customerId() {
     return customerId;
   }

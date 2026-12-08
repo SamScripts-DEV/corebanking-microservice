@@ -24,6 +24,8 @@ class CustomerSnapshotTest {
       UUID.fromString("1d7e9f2a-4b6c-4d8e-a0f1-3b5c7d9e2f16");
   private static final UUID STALE_EVENT_ID =
       UUID.fromString("3f6a2b8c-5d1e-4f7a-b9c0-8e2d4a6b1c73");
+  private static final UUID CONFLICTING_EVENT_ID =
+      UUID.fromString("6e2b9d4f-8a1c-4f3e-b7d5-2c9a0e4f6b18");
   private static final long CREATED_VERSION = 1L;
   private static final long UPDATED_VERSION = 3L;
   private static final long DEACTIVATED_VERSION = 4L;
@@ -100,6 +102,40 @@ class CustomerSnapshotTest {
         .withMessageContaining(MARIANELA_MONTALVO_ID.toString())
         .withMessageContaining(JOSE_LEMA_ID.toString());
     assertThat(snapshot.version()).isEqualTo(CREATED_VERSION);
+  }
+
+  @Test
+  void conflictsWithSameVersionFromAnotherEvent() {
+    CustomerSnapshot snapshot = CustomerSnapshot.capture(joseLemaUpdated(), CAPTURED_AT);
+    CustomerRevision sameVersionFromAnotherEvent =
+        new CustomerRevision(
+            JOSE_LEMA_ID, UPDATED_VERSION, JOSE_LEMA_NAME, false, CONFLICTING_EVENT_ID);
+
+    boolean conflicts = snapshot.conflictsWith(sameVersionFromAnotherEvent);
+
+    assertThat(conflicts).isTrue();
+  }
+
+  @Test
+  void doesNotConflictWithRedeliveredEvent() {
+    CustomerSnapshot snapshot = CustomerSnapshot.capture(joseLemaUpdated(), CAPTURED_AT);
+
+    boolean conflicts = snapshot.conflictsWith(joseLemaUpdated());
+
+    assertThat(conflicts).isFalse();
+  }
+
+  @ParameterizedTest
+  @ValueSource(longs = {CREATED_VERSION, DEACTIVATED_VERSION})
+  void doesNotConflictWithAnotherVersion(long otherVersion) {
+    CustomerSnapshot snapshot = CustomerSnapshot.capture(joseLemaUpdated(), CAPTURED_AT);
+    CustomerRevision anotherVersion =
+        new CustomerRevision(
+            JOSE_LEMA_ID, otherVersion, JOSE_LEMA_NAME, true, CONFLICTING_EVENT_ID);
+
+    boolean conflicts = snapshot.conflictsWith(anotherVersion);
+
+    assertThat(conflicts).isFalse();
   }
 
   @Test
