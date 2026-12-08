@@ -16,9 +16,9 @@ CREATE TABLE account_transaction (
     CONSTRAINT ck_account_transaction_type CHECK (type IN ('DEPOSIT', 'WITHDRAWAL', 'REVERSAL')),
     CONSTRAINT ck_account_transaction_status CHECK (status IN ('POSTED', 'REVERSED')),
     CONSTRAINT ck_account_transaction_amount_sign CHECK (
-        (type = 'DEPOSIT' AND amount > 0)
-        OR (type = 'WITHDRAWAL' AND amount < 0)
-        OR (type = 'REVERSAL' AND amount <> 0)
+        (type <> 'DEPOSIT' OR amount > 0)
+        AND (type <> 'WITHDRAWAL' OR amount < 0)
+        AND (type <> 'REVERSAL' OR amount <> 0)
     ),
     CONSTRAINT ck_account_transaction_balance_after CHECK (balance_after >= 0),
     CONSTRAINT ck_account_transaction_reversal_link CHECK ((type = 'REVERSAL') = (reversal_of IS NOT NULL))
