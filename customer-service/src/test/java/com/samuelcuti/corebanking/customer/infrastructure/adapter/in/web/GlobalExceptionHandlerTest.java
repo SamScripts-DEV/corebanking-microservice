@@ -105,6 +105,9 @@ class GlobalExceptionHandlerTest {
   private static final String UNEXPECTED_FAILURE_CAUSE = "connection to customer_db refused";
   private static final String UNWRITABLE_RESPONSE_CAUSE = "could not write CustomerResponse";
   private static final String UNEXPECTED_ERROR_LOG = "Unexpected error while handling the request";
+  private static final String INFO_LEVEL = "INFO";
+  private static final String IDENTIFICATION_ALREADY_EXISTS_REJECTION_LOG =
+      "Request rejected by domain rule IDENTIFICATION_ALREADY_EXISTS with HTTP status 409";
 
   private static final String REQUEST_WITHOUT_NAME_JSON =
       """
@@ -352,6 +355,22 @@ class GlobalExceptionHandlerTest {
             new HttpMessageNotWritableException(UNWRITABLE_RESPONSE_CAUSE),
             HttpStatus.INTERNAL_SERVER_ERROR),
         Arguments.of(new AsyncRequestTimeoutException(), HttpStatus.SERVICE_UNAVAILABLE));
+  }
+
+  @Test
+  void domainRejectionIsLoggedAtInfoWithCodeAndStatusButWithoutIdentification(
+      CapturedOutput output) {
+    when(getCustomerUseCase.get(JOSE_LEMA_CUSTOMER_ID))
+        .thenThrow(
+            new IdentificationAlreadyExistsException(new Identification(JOSE_LEMA_IDENTIFICATION)));
+
+    MvcTestResult result = mvc.get().uri(CUSTOMER_PATH, JOSE_LEMA_CUSTOMER_ID).exchange();
+
+    assertThat(result).hasStatus(HttpStatus.CONFLICT);
+    assertThat(output.getOut().lines())
+        .anySatisfy(line ->
+            assertThat(line).contains(INFO_LEVEL, IDENTIFICATION_ALREADY_EXISTS_REJECTION_LOG));
+    assertThat(output.getOut()).doesNotContain(JOSE_LEMA_IDENTIFICATION);
   }
 
   @Test

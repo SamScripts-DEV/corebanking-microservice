@@ -45,6 +45,15 @@ flowchart LR
     topic --> consumer --> adb
     consumer -. "agotados los reintentos" .-> dlt
     client --> aweb --> aapp --> adb
+
+    subgraph observability["Perfil observability"]
+        prometheus["Prometheus :9090"]
+        grafana["Grafana :3000"]
+    end
+
+    prometheus -. "/actuator/prometheus cada 5 s" .-> customer
+    prometheus -. "/actuator/prometheus cada 5 s" .-> account
+    grafana --> prometheus
 ```
 
 Cada servicio sigue una arquitectura hexagonal pragmática con los mismos paquetes:
@@ -82,6 +91,9 @@ Las reglas de dependencia se verifican con ArchUnit en el build: el dominio no d
 | Patrones | Repository, Adapter, DTO + Mapper, métodos de fábrica estáticos, Publish/Subscribe, Transactional Outbox, enum con comportamiento para los tipos de movimiento | Strategy para los tipos de movimiento, Builder en entidades (permitiría estados inválidos), clases Factory aparte |
 | Código | Records para DTOs, mappers escritos a mano, inyección por constructor | Lombok y MapStruct: dependencias y código generado innecesarios |
 | Imágenes | Dockerfile multi-etapa: compila con el JDK y ejecuta con el JRE, capas extraídas de Spring Boot, usuario sin root | Imagen con el JDK completo y root. Buildpacks: menos control sobre la imagen |
+| Métricas | Micrometer con registro Prometheus; histograma de `http.server.requests` con límites exactos en 100 ms, 500 ms y 1 s; Grafana con datasource y dashboard aprovisionados desde archivos | Percentiles calculados en la aplicación: no se pueden agregar entre instancias. Solo límites SLO: p95 impreciso. Dashboards creados a mano: no son reproducibles |
+| Logs | JSON en formato ECS (Elastic Common Schema) dentro de Compose, texto legible en desarrollo; cada rechazo de negocio deja una línea `INFO` con su código y su `traceId` | JSON siempre: ilegible en local. Sin línea para los rechazos de negocio: el `traceId` de un 404, 409 o 422 no llevaría a ningún registro |
+| Trazas entre servicios | La cabecera `traceId` del evento se copia al contexto de logs (MDC) del consumidor, validada como 32 caracteres hexadecimales | Cabecera W3C `traceparent` con spans padre-hijo: solo aporta con un visor de trazas, que no forma parte del alcance |
 
 ## Flujo de eventos y Outbox
 
@@ -309,7 +321,7 @@ Todos los errores siguen Problem Details (RFC 9457) con tres campos adicionales:
 ### Contemplado, no implementado
 
 - **Fallback síncrono con circuit breaker:** si el snapshot no existe, `account-service` podría consultar a `customer-service` protegido por un circuit breaker (Resilience4j). Se descartó para no acoplar la disponibilidad de ambos servicios; hoy se responde 422 `CUSTOMER_NOT_SYNCHRONIZED` y el cliente reintenta.
-- **Trazas distribuidas con interfaz gráfica:** el `traceId` ya viaja en las respuestas de error y en los eventos; falta exportarlo a un visor como Jaeger o Tempo.
+- **Trazas distribuidas con interfaz gráfica:** el `traceId` ya viaja en las respuestas de error, en la fila del outbox, en la cabecera del evento y en los logs de ambos servicios. El siguiente paso sería exportar los spans por OTLP a un visor como Tempo o Jaeger y migrar la cabecera propia a `traceparent` W3C, para que el consumo del evento aparezca como span hijo de la petición original.
 - **OAuth2/JWT tras un API Gateway:** el reto no exige autenticación. Las contraseñas se guardan con BCrypt y nunca se devuelven ni se registran.
 - **Caché (descartada):** invalidar saldos en caché es arriesgado en un core bancario; se prioriza medir consultas e índices.
 - **Kafka con replicación:** se usa un solo nodo; en producción se usarían al menos tres brokers con factor de replicación 3.
@@ -360,6 +372,52 @@ Los cuatro servicios (`postgres`, `kafka`, `customer-service` y `account-service
 
 Para detener el entorno: `docker compose down`. Para borrar además los datos: `docker compose down -v`.
 
+### Observabilidad (perfil `observability`)
+
+Prometheus y Grafana solo se levantan con el perfil `observability`, para no consumir memoria cuando no se necesitan:
+
+```bash
+docker compose --profile observability up -d --build
+docker compose --profile observability ps
+```
+
+Para detenerlos, el perfil también se indica: `docker compose --profile observability down` (sin él, Compose solo detiene el núcleo).
+
+Compose valida las variables de todo el archivo aunque el perfil no esté activo: un `.env` creado antes de añadir Grafana no tiene `GRAFANA_ADMIN_PASSWORD` y hace fallar incluso `docker compose up`. Se resuelve copiando de nuevo `.env.example` o añadiendo esa variable.
+
+| Herramienta | URL | Uso |
+|---|---|---|
+| Grafana | `http://localhost:3000` | Dashboard "Core Banking Overview" como página de inicio, visible sin iniciar sesión (rol Viewer). El usuario `admin` usa `GRAFANA_ADMIN_PASSWORD` de `.env` |
+| Prometheus | `http://localhost:9090` | Recoge `/actuator/prometheus` de ambos servicios cada 5 s |
+| Métricas en crudo | `http://localhost:8081/actuator/prometheus`, `http://localhost:8082/actuator/prometheus` | Formato de exposición de Prometheus |
+
+El dashboard se aprovisiona desde `infra/grafana/` y no se edita desde la interfaz: un `down -v` seguido de `up` lo deja igual. Sus paneles muestran:
+
+- peticiones por segundo, p95 y p99 por endpoint, y el porcentaje de peticiones atendidas en menos de 500 ms;
+- errores 5xx por segundo;
+- pool de HikariCP: conexiones activas, pendientes y máximas;
+- JVM: heap, pausas de GC e hilos;
+- lag del consumidor de `customer-events` por partición;
+- estado de los dos objetivos de Prometheus.
+
+![Peticiones y latencias por endpoint](docs/images/grafana-http.png)
+
+![Pool de conexiones, JVM y objetivos](docs/images/grafana-pool-jvm.png)
+
+![Lag del consumidor de Kafka y objetivos](docs/images/grafana-kafka-targets.png)
+
+Las capturas se tomaron en un equipo con 5 GB para WSL y los seis contenedores levantados: los huecos de las series y el objetivo `customer-service` en DOWN corresponden a recolecciones que superaron el límite de 4 s mientras el sistema usaba memoria de intercambio.
+
+Dentro de Compose los logs salen en JSON (ECS) e incluyen `traceId` y `spanId`. Para seguir un error se toma el `traceId` del Problem Details y se busca en los logs:
+
+```bash
+docker compose logs account-service | grep <traceId>
+```
+
+Un cliente nuevo se sigue de la misma forma de extremo a extremo: el `traceId` del `POST /api/clientes` queda en la fila del outbox, viaja en la cabecera `traceId` del evento y aparece en la línea `Customer snapshot … captured` de `account-service`.
+
+### Carga manual del esquema (`BaseDatos.sql`)
+
 El esquema lo crea Flyway al arrancar cada servicio. `database/BaseDatos.sql` contiene el mismo esquema consolidado, con las dos bases y sus usuarios, para cargarlo en un PostgreSQL vacío sin levantar los servicios:
 
 ```bash
@@ -395,7 +453,12 @@ docker compose up -d --build
 docker compose ps
 ```
 
-Se espera a que los cuatro servicios aparezcan como `healthy`.
+Se espera a que los cuatro servicios aparezcan como `healthy`. Para ver la ejecución en Grafana, los mismos comandos llevan el perfil:
+
+```bash
+docker compose --profile observability down -v
+docker compose --profile observability up -d --build
+```
 
 ### En la aplicación de Postman
 
@@ -432,6 +495,7 @@ El resultado esperado es de 31 aserciones sin fallos.
 - **Corrección de un movimiento (`PUT`):** primero se aplica el reverso y luego el monto nuevo; si el reverso dejaría el saldo negativo se rechaza, aunque el saldo final fuera positivo.
 - **Montos muy grandes:** un saldo de más de 13 dígitos enteros supera `NUMERIC(15,2)` y responde 500.
 - **Edad:** se guarda la edad, como pide el documento, por lo que se desactualiza con el tiempo; guardar la fecha de nacimiento lo resolvería.
-- **Trazas:** el `traceId` viaja en los eventos, pero `account-service` todavía no continúa la traza de `customer-service`.
-- **Sin autenticación** en la API, y Swagger queda habilitado; en producción se desactivaría (`springdoc.api-docs.enabled=false`).
+- **Trazas:** `account-service` registra sus logs con el `traceId` de `customer-service`, pero no crea un span hijo: sin un visor de trazas solo se correlacionan logs. Los logs de los reintentos y de la DLT quedan fuera de ese contexto.
+- **Sin autenticación** en la API, y Swagger queda habilitado; en producción se desactivaría (`springdoc.api-docs.enabled=false`). `/actuator/prometheus` también está abierto en los puertos 8081 y 8082; en producción iría en un puerto de gestión no publicado o tras autenticación.
+- **Observabilidad en equipos con poca memoria:** con el perfil `observability` corren seis contenedores. Con unos 5 GB disponibles, el sistema usa memoria de intercambio, el arranque de los servicios se alarga y algunas recolecciones de Prometheus superan su límite de 4 s, lo que deja huecos en las gráficas. El healthcheck de Kafka arranca una JVM en cada comprobación y puede marcar el broker como `unhealthy` aunque funcione.
 - **`BaseDatos.sql` es una alternativa a Flyway:** si se carga y después se arrancan los servicios sobre la misma base, Flyway encuentra tablas sin su historial y no arranca.

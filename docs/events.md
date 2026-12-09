@@ -10,7 +10,7 @@
 | Particiones | 3 (1 réplica, un solo broker) |
 | Clave | `customerId` del cliente, como texto (UUID) |
 | Valor | Sobre JSON en UTF-8 (ver abajo) |
-| Cabecera `traceId` | Identificador de traza W3C (32 caracteres hexadecimales). Solo se envía si la operación tenía una traza activa |
+| Cabecera `traceId` | Identificador de traza W3C (32 caracteres hexadecimales). Solo se envía si la operación tenía una traza activa. El consumidor la copia como `traceId` en el contexto de sus logs mientras procesa el evento e ignora cualquier valor que no tenga ese formato |
 
 Todos los eventos de un mismo cliente comparten clave y, por tanto, partición.
 

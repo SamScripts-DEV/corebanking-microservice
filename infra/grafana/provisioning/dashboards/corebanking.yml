@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: corebanking
+    type: file
+    folder: Core Banking
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 30
+    options:
+      path: /var/lib/grafana/dashboards

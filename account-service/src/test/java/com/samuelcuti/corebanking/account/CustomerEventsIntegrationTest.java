@@ -17,6 +17,7 @@ import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
+import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.header.Header;
 import org.apache.kafka.common.serialization.StringDeserializer;
@@ -94,6 +95,10 @@ class CustomerEventsIntegrationTest {
   private static final Duration NO_RETRY_DEADLINE = Duration.ofSeconds(30);
   private static final Duration POLL_TIMEOUT = Duration.ofMillis(500);
   private static final String DEAD_LETTER_LOG_TEMPLATE = "with key %s moved to %s after";
+  private static final String TRACE_ID_HEADER = "traceId";
+  private static final String JOSE_LEMA_REGISTRATION_TRACE_ID = "0af7651916cd43dd8448eb211c80319c";
+  private static final String SNAPSHOT_CAPTURED_LOG_TEMPLATE =
+      "Customer snapshot %s captured at version %d";
 
   private final KafkaTemplate<String, String> kafkaTemplate;
   private final KafkaListenerEndpointRegistry listenerRegistry;
@@ -132,6 +137,36 @@ class CustomerEventsIntegrationTest {
     assertThat(awaitSnapshotAtVersion(joseLemaId, CREATED_VERSION))
         .extracting(StoredSnapshot::name, StoredSnapshot::active, StoredSnapshot::lastEventId)
         .containsExactly(JOSE_LEMA_NAME, true, createdEventId);
+  }
+
+  @Test
+  void customerCreatedWithTraceIdHeaderLogsSnapshotCaptureUnderRegistrationTrace(
+      CapturedOutput output) {
+    UUID joseLemaId = UUID.randomUUID();
+    ProducerRecord<String, String> tracedEvent =
+        new ProducerRecord<>(
+            CUSTOMER_EVENTS_TOPIC,
+            joseLemaId.toString(),
+            customerEvent(
+                UUID.randomUUID(),
+                CUSTOMER_CREATED,
+                joseLemaId,
+                CREATED_VERSION,
+                JOSE_LEMA_NAME,
+                true));
+    tracedEvent.headers().add(TRACE_ID_HEADER, JOSE_LEMA_REGISTRATION_TRACE_ID.getBytes(UTF_8));
+
+    kafkaTemplate
+        .send(tracedEvent)
+        .orTimeout(SEND_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS)
+        .join();
+    awaitSnapshotAtVersion(joseLemaId, CREATED_VERSION);
+
+    assertThat(output.getOut().lines())
+        .filteredOn(line -> line.contains(JOSE_LEMA_REGISTRATION_TRACE_ID))
+        .anySatisfy(line ->
+            assertThat(line)
+                .contains(SNAPSHOT_CAPTURED_LOG_TEMPLATE.formatted(joseLemaId, CREATED_VERSION)));
   }
 
   @Test

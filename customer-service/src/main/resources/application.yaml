@@ -1,6 +1,10 @@
 spring:
   application:
     name: customer-service
+  datasource:
+    hikari:
+      data-source-properties:
+        "[logServerErrorDetail]": false
   data:
     web:
       pageable:
@@ -31,6 +35,23 @@ corebanking:
 
 server:
   port: 8081
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        "[http.server.requests]": true
+      slo:
+        "[http.server.requests]": 100ms,500ms,1s
+  tracing:
+    sampling:
+      probability: 1.0
 
 logging:
   level:

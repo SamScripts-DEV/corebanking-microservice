@@ -28,9 +28,12 @@ import com.samuelcuti.corebanking.customer.domain.model.Identification;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -127,7 +130,8 @@ class CustomerPersistenceAdapterTest {
   }
 
   @Test
-  void saveRejectsSecondCustomerWithSameIdentification() {
+  @ExtendWith(OutputCaptureExtension.class)
+  void saveRejectsSecondCustomerWithSameIdentificationWithoutLoggingIt(CapturedOutput output) {
     customers.save(aCustomer().build());
     Customer duplicatedJoseLema = aCustomer().build();
 
@@ -137,6 +141,7 @@ class CustomerPersistenceAdapterTest {
 
     assertThat(exception.errorCode()).isEqualTo(IDENTIFICATION_ALREADY_EXISTS_CODE);
     assertThat(exception.messageArguments()).containsExactly(JOSE_LEMA_IDENTIFICATION);
+    assertThat(output.getOut()).doesNotContain(JOSE_LEMA_IDENTIFICATION);
   }
 
   @Test

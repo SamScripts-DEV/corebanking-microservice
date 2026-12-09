@@ -14,9 +14,12 @@ import java.sql.SQLException;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -132,7 +135,9 @@ class AccountPersistenceAdapterTest {
   }
 
   @Test
-  void saveOfDuplicateAccountNumberFailsWithAccountAlreadyExists() {
+  @ExtendWith(OutputCaptureExtension.class)
+  void saveOfDuplicateAccountNumberFailsWithAccountAlreadyExistsWithoutLoggingIt(
+      CapturedOutput output) {
     accounts.save(joseLemaSavings());
     Account duplicate =
         Account.open(
@@ -146,6 +151,7 @@ class AccountPersistenceAdapterTest {
 
     assertThat(exception.errorCode()).isEqualTo(ACCOUNT_ALREADY_EXISTS_CODE);
     assertThat(exception.messageArguments()).containsExactly(JOSE_LEMA_SAVINGS_NUMBER);
+    assertThat(output.getOut()).doesNotContain(JOSE_LEMA_SAVINGS_NUMBER);
   }
 
   @Test
