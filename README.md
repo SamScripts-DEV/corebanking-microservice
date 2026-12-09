@@ -93,7 +93,7 @@ sequenceDiagram
     participant CDB as customer_db
     participant R as Relay del outbox
     participant K as Kafka (customer-events)
-    participant AS as account-service
+    participant ACS as account-service
     participant ADB as account_db
 
     C->>CS: POST /api/clientes (Jose Lema)
@@ -109,17 +109,17 @@ sequenceDiagram
         R->>CDB: Marca published_at del prefijo confirmado
     end
 
-    K->>AS: CustomerCreated (version 1)
-    activate AS
-    AS->>ADB: SELECT … FOR UPDATE del snapshot
+    K->>ACS: CustomerCreated (version 1)
+    activate ACS
+    ACS->>ADB: SELECT … FOR UPDATE del snapshot
     alt version del evento > version del snapshot
-        AS->>ADB: Crea o actualiza customer_snapshot
+        ACS->>ADB: Crea o actualiza customer_snapshot
     else Evento duplicado o antiguo
-        AS-->>AS: Se ignora
+        ACS-->>ACS: Se ignora
     end
-    deactivate AS
+    deactivate ACS
 
-    Note over AS,K: Si el procesamiento falla: reintentos de 1, 2, 4, 8 y 16 s y cinco de 30 s (unos 3 min) y luego customer-events.DLT
+    Note over K,ACS: Si el procesamiento falla: reintentos de 1, 2, 4, 8 y 16 s y cinco de 30 s (unos 3 min) y luego customer-events.DLT
 ```
 
 - **Entrega al menos una vez.** Si el relay se detiene tras publicar y antes de marcar el evento, lo vuelve a enviar. El consumidor descarta todo evento con `version` menor o igual a la del snapshot, de modo que los duplicados no tienen efecto.
@@ -235,30 +235,30 @@ Petición: `name`, `gender` (`MALE`, `FEMALE`, `OTHER`), `age` (18 a 120), `iden
 
 `type` acepta los nombres del documento (`Ahorro`, `Ahorros`, `Corriente`) además de `SAVINGS` y `CHECKING`, y responde siempre `SAVINGS` o `CHECKING`. `account-service` rechaza los campos JSON desconocidos.
 
-El reporte agrupa cliente → cuentas → movimientos del periodo. Para Marianela Montalvo:
+El reporte agrupa cliente → cuentas → movimientos del periodo. Respuesta real de `GET /api/reportes?clienteId=…&fecha=2026-12-08,2026-12-08` tras ejecutar la colección de Postman:
 
 ```json
 {
-  "customer": { "customerId": "…", "name": "Marianela Montalvo" },
-  "period": { "from": "2022-02-01", "to": "2022-02-28" },
+  "customer": { "customerId": "7665ce97-c9b1-4128-83bf-19afe371aff1", "name": "Marianela Montalvo" },
+  "period": { "from": "2026-12-08", "to": "2026-12-08" },
   "accounts": [
     {
       "accountNumber": "225487", "type": "CHECKING", "initialBalance": 100.00, "availableBalance": 700.00, "active": true,
       "transactions": [
-        { "transactionId": "…", "type": "DEPOSIT", "amount": 600.00, "balanceAfter": 700.00, "occurredAt": "2022-02-10T15:00:00Z", "status": "POSTED" }
+        { "transactionId": "439e8006-646d-4b8c-8542-97613b769710", "type": "DEPOSIT", "amount": 600.00, "balanceAfter": 700.00, "occurredAt": "2026-12-09T02:19:35.759089Z", "status": "POSTED" }
       ]
     },
     {
       "accountNumber": "496825", "type": "SAVINGS", "initialBalance": 540.00, "availableBalance": 0.00, "active": true,
       "transactions": [
-        { "transactionId": "…", "type": "WITHDRAWAL", "amount": -540.00, "balanceAfter": 0.00, "occurredAt": "2022-02-10T15:00:00Z", "status": "POSTED" }
+        { "transactionId": "91a7e409-ca02-42ca-8d79-3f3365222b4c", "type": "WITHDRAWAL", "amount": -540.00, "balanceAfter": 0.00, "occurredAt": "2026-12-09T02:19:35.987414Z", "status": "POSTED" }
       ]
     }
   ]
 }
 ```
 
-El periodo se interpreta en la zona `America/Guayaquil` e incluye todos los movimientos con su estado (`POSTED`, `REVERSED` y los `REVERSAL`), como un libro mayor.
+El periodo se interpreta en la zona `America/Guayaquil` e incluye todos los movimientos con su estado (`POSTED`, `REVERSED` y los `REVERSAL`), como un libro mayor. Los movimientos se registran siempre con la hora actual, por lo que el periodo consultado debe incluir la fecha de registro. En el ejemplo, `occurredAt` (UTC) corresponde al 9 de diciembre a las 02:19, que en Guayaquil es el 8 de diciembre a las 21:19: por eso entra en el periodo del día 8.
 
 ### Errores
 
@@ -368,23 +368,59 @@ psql -U postgres -v ON_ERROR_STOP=1 -f database/BaseDatos.sql
 
 ## Postman
 
-La carpeta `postman/` contiene la colección (formato v2.1) y su entorno, con las variables `servidor`, `puertoClientes` y `puertoCuentas`. La colección reproduce los 5 casos de uso del documento y verifica los resultados esperados:
+La carpeta `postman/` contiene dos archivos que se importan en Postman 9 o superior:
+
+| Archivo | Contenido |
+|---|---|
+| `corebanking.postman_collection.json` | Colección "Core bancario - casos de uso" (formato v2.1) con 14 peticiones y sus pruebas |
+| `corebanking.postman_environment.json` | Entorno "Core bancario - local" con `servidor=localhost`, `puertoClientes=8081` y `puertoCuentas=8082` |
+
+La colección reproduce los 5 casos de uso del documento y verifica los resultados esperados:
 
 1. Creación de los clientes Jose Lema, Marianela Montalvo y Juan Osorio.
 2. Creación de las cuentas 478758, 225487, 495878 y 496825.
 3. Nueva cuenta corriente 585545 para Jose Lema.
 4. Movimientos, con saldos resultantes de 1425, 700, 150 y 0, y un retiro rechazado con "Saldo no disponible".
-5. Reporte de movimientos de Marianela Montalvo.
+5. Reporte de movimientos de Marianela Montalvo entre ayer y hoy.
 
-Los datos son los del documento, por lo que la colección se ejecuta sobre un entorno recién creado:
+Las peticiones se encadenan: cada creación de cliente guarda su `customerId` en una variable de la colección (`joseLemaId`, `marianelaMontalvoId`, `juanOsorioId`) que usan las cuentas y el reporte.
+
+### Preparación
+
+Los datos son los del documento, y la cédula y el número de cuenta son únicos, por lo que la colección se ejecuta sobre un entorno recién creado. Una segunda ejecución sobre los mismos datos responde 409.
 
 ```bash
 docker compose down -v
-docker compose up -d
-docker run --rm --network host -v "$PWD/postman:/etc/newman" postman/newman run corebanking.postman_collection.json -e corebanking.postman_environment.json
+docker compose up -d --build
+docker compose ps
 ```
 
-En Postman se importan los dos archivos y se ejecuta la colección completa con el Collection Runner. La primera cuenta de cada cliente se reintenta mientras `account-service` recibe el evento del cliente (consistencia eventual).
+Se espera a que los cuatro servicios aparezcan como `healthy`.
+
+### En la aplicación de Postman
+
+1. **Import** → seleccionar los dos archivos de la carpeta `postman/`.
+2. Elegir el entorno **Core bancario - local** en el selector de entornos. Si los servicios corren en otra máquina, se cambia el valor de `servidor`.
+3. Abrir la colección **Core bancario - casos de uso** → **Run** y ejecutarla completa, en el orden mostrado, con el Collection Runner.
+4. Todas las pruebas deben quedar en verde. La primera cuenta de algún cliente puede aparecer dos veces: es el reintento mientras `account-service` recibe el evento del cliente (consistencia eventual).
+
+Se usa la aplicación de escritorio, que llega a `localhost` directamente; la versión web necesita Postman Agent. Los reintentos automáticos solo funcionan con el Collection Runner. Si se envían las peticiones una a una con **Send**, se respeta el orden de las carpetas y, si una cuenta responde 422 `CUSTOMER_NOT_SYNCHRONIZED`, basta con esperar unos segundos y volver a enviarla.
+
+### Desde la línea de comandos (Newman)
+
+Con Docker Engine en Linux:
+
+```bash
+docker run --rm --network host -v "$PWD/postman:/etc/newman" postman/newman:6 run corebanking.postman_collection.json -e corebanking.postman_environment.json
+```
+
+Con Node.js, en cualquier sistema operativo:
+
+```bash
+npx newman run postman/corebanking.postman_collection.json -e postman/corebanking.postman_environment.json
+```
+
+El resultado esperado es de 31 aserciones sin fallos.
 
 ## Limitaciones conocidas
 
