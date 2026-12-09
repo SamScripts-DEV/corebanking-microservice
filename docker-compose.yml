@@ -55,6 +55,58 @@ services:
       retries: 10
       start_period: 20s
 
+  customer-service:
+    build:
+      context: .
+      dockerfile: customer-service/Dockerfile
+    image: corebanking/customer-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/customer_db
+      SPRING_DATASOURCE_USERNAME: ${CUSTOMER_DB_USER:?}
+      SPRING_DATASOURCE_PASSWORD: ${CUSTOMER_DB_PASSWORD:?}
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+    ports:
+      - "8081:8081"
+    mem_limit: 768m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+      start_interval: 3s
+
+  account-service:
+    build:
+      context: .
+      dockerfile: account-service/Dockerfile
+    image: corebanking/account-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/account_db
+      SPRING_DATASOURCE_USERNAME: ${ACCOUNT_DB_USER:?}
+      SPRING_DATASOURCE_PASSWORD: ${ACCOUNT_DB_PASSWORD:?}
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+    ports:
+      - "8082:8082"
+    mem_limit: 768m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8082/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+      start_interval: 3s
+
 volumes:
   postgres-data:
   kafka-data:
