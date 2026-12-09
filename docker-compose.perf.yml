@@ -26,3 +26,21 @@ services:
       JAVA_TOOL_OPTIONS: ${PERF_JAVA_TOOL_OPTIONS:-}
       SPRING_THREADS_VIRTUAL_ENABLED: ${PERF_VIRTUAL_THREADS:-false}
       SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: ${PERF_POOL_SIZE:-10}
+
+  k6:
+    image: grafana/k6:2.4.0
+    profiles: [perf]
+    cpus: 1.0
+    mem_limit: 256m
+    user: "${PERF_UID:-1000}:${PERF_GID:-1000}"
+    environment:
+      CUSTOMER_API_URL: http://customer-service:8081
+      ACCOUNT_API_URL: http://account-service:8082
+    volumes:
+      - ./load-tests:/scripts:ro
+      - ./load-tests/results:/results
+    depends_on:
+      customer-service:
+        condition: service_healthy
+      account-service:
+        condition: service_healthy
