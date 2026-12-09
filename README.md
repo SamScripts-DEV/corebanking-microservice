@@ -92,7 +92,7 @@ Las reglas de dependencia se verifican con ArchUnit en el build: el dominio no d
 | Código | Records para DTOs, mappers escritos a mano, inyección por constructor | Lombok y MapStruct: dependencias y código generado innecesarios |
 | Imágenes | Dockerfile multi-etapa: compila con el JDK y ejecuta con el JRE, capas extraídas de Spring Boot, usuario sin root | Imagen con el JDK completo y root. Buildpacks: menos control sobre la imagen |
 | Métricas | Micrometer con registro Prometheus; histograma de `http.server.requests` con límites exactos en 100 ms, 500 ms y 1 s; Grafana con datasource y dashboard aprovisionados desde archivos | Percentiles calculados en la aplicación: no se pueden agregar entre instancias. Solo límites SLO: p95 impreciso. Dashboards creados a mano: no son reproducibles |
-| Logs | JSON en formato ECS (Elastic Common Schema) dentro de Compose, texto legible en desarrollo; cada rechazo de negocio deja una línea `INFO` con su código y su `traceId` | JSON siempre: ilegible en local. Sin línea para los 4xx: el `traceId` de un error no llevaría a ningún registro |
+| Logs | JSON en formato ECS (Elastic Common Schema) dentro de Compose, texto legible en desarrollo; cada rechazo de negocio deja una línea `INFO` con su código y su `traceId` | JSON siempre: ilegible en local. Sin línea para los rechazos de negocio: el `traceId` de un 404, 409 o 422 no llevaría a ningún registro |
 | Trazas entre servicios | La cabecera `traceId` del evento se copia al contexto de logs (MDC) del consumidor, validada como 32 caracteres hexadecimales | Cabecera W3C `traceparent` con spans padre-hijo: solo aporta con un visor de trazas, que no forma parte del alcance |
 
 ## Flujo de eventos y Outbox
@@ -383,6 +383,8 @@ docker compose --profile observability ps
 
 Para detenerlos, el perfil también se indica: `docker compose --profile observability down` (sin él, Compose solo detiene el núcleo).
 
+Compose valida las variables de todo el archivo aunque el perfil no esté activo: un `.env` creado antes de añadir Grafana no tiene `GRAFANA_ADMIN_PASSWORD` y hace fallar incluso `docker compose up`. Se resuelve copiando de nuevo `.env.example` o añadiendo esa variable.
+
 | Herramienta | URL | Uso |
 |---|---|---|
 | Grafana | `http://localhost:3000` | Dashboard "Core Banking Overview" como página de inicio, visible sin iniciar sesión (rol Viewer). El usuario `admin` usa `GRAFANA_ADMIN_PASSWORD` de `.env` |
@@ -414,7 +416,7 @@ docker compose logs account-service | grep <traceId>
 
 Un cliente nuevo se sigue de la misma forma de extremo a extremo: el `traceId` del `POST /api/clientes` queda en la fila del outbox, viaja en la cabecera `traceId` del evento y aparece en la línea `Customer snapshot … captured` de `account-service`.
 
-### Esquema sin Flyway
+### Carga manual del esquema (`BaseDatos.sql`)
 
 El esquema lo crea Flyway al arrancar cada servicio. `database/BaseDatos.sql` contiene el mismo esquema consolidado, con las dos bases y sus usuarios, para cargarlo en un PostgreSQL vacío sin levantar los servicios:
 
