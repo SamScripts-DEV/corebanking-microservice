@@ -80,10 +80,12 @@ function openAccount(customerId, initialBalance) {
   throw new Error(`Customer ${customerId} was not synchronized in time`);
 }
 
-export function seedCustomersWithAccounts(count, initialBalance) {
+export function seedCustomersWithAccounts(count, initialBalance, accountsPerCustomer = 1) {
   const customerIds = Array.from({ length: count }, (_, index) => registerCustomer(index));
-  return customerIds.map((customerId) => ({
-    customerId,
-    accountNumber: openAccount(customerId, initialBalance),
-  }));
+  return customerIds.flatMap((customerId) =>
+    Array.from({ length: accountsPerCustomer }, () => ({
+      customerId,
+      accountNumber: openAccount(customerId, initialBalance),
+    })),
+  );
 }

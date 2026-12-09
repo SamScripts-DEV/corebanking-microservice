@@ -7,6 +7,7 @@ import { WARMUP_DURATION, warmupScenario } from './lib/warmup.js';
 const SCENARIO = 'realistic';
 const SEEDED_CUSTOMERS = 50;
 const INITIAL_BALANCE = 1000;
+const ACCOUNTS_PER_CUSTOMER = 3;
 const WARMUP_USERS = 20;
 const PEAK_USERS = 40;
 const RAMP_UP_SECONDS = 30;
@@ -40,7 +41,7 @@ export const options = {
 };
 
 export function setup() {
-  return seedCustomersWithAccounts(SEEDED_CUSTOMERS, INITIAL_BALANCE);
+  return seedCustomersWithAccounts(SEEDED_CUSTOMERS, INITIAL_BALANCE, ACCOUNTS_PER_CUSTOMER);
 }
 
 export default function (seededAccounts) {
