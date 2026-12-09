@@ -1,0 +1,753 @@
+{
+  "info": {
+    "_postman_id": "8e3d2c41-7b6a-4f1e-a9d2-6c5b4a3f2e18",
+    "name": "Core bancario - casos de uso",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Creación de clientes",
+      "item": [
+        {
+          "name": "Crear cliente Jose Lema",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201 con la cabecera Location', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.response.to.have.header('Location');",
+                  "});",
+                  "const cliente = pm.response.json();",
+                  "pm.test('Registra a Jose Lema activo y sin exponer la contraseña', () => {",
+                  "  pm.expect(cliente.name).to.eql('Jose Lema');",
+                  "  pm.expect(cliente.active).to.eql(true);",
+                  "  pm.expect(cliente).to.not.have.property('password');",
+                  "});",
+                  "pm.collectionVariables.set('joseLemaId', cliente.customerId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jose Lema\",\n  \"gender\": \"MALE\",\n  \"age\": 35,\n  \"identification\": \"1712345675\",\n  \"address\": \"Otavalo sn y principal\",\n  \"phone\": \"098254785\",\n  \"password\": \"1234\"\n}"
+            },
+            "url": {
+              "raw": "http://{{servidor}}:{{puertoClientes}}/api/clientes",
+              "protocol": "http",
+              "host": ["{{servidor}}"],
+              "port": "{{puertoClientes}}",
+              "path": ["api", "clientes"]
+            }
+          }
+        },
+        {
+          "name": "Crear cliente Marianela Montalvo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201 con la cabecera Location', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.response.to.have.header('Location');",
+                  "});",
+                  "const cliente = pm.response.json();",
+                  "pm.test('Registra a Marianela Montalvo activa y sin exponer la contraseña', () => {",
+                  "  pm.expect(cliente.name).to.eql('Marianela Montalvo');",
+                  "  pm.expect(cliente.active).to.eql(true);",
+                  "  pm.expect(cliente).to.not.have.property('password');",
+                  "});",
+                  "pm.collectionVariables.set('marianelaMontalvoId', cliente.customerId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Marianela Montalvo\",\n  \"gender\": \"FEMALE\",\n  \"age\": 30,\n  \"identification\": \"1002345674\",\n  \"address\": \"Amazonas y NNUU\",\n  \"phone\": \"097548965\",\n  \"password\": \"5678\"\n}"
+            },
+            "url": {
+              "raw": "http://{{servidor}}:{{puertoClientes}}/api/clientes",
+              "protocol": "http",
+              "host": ["{{servidor}}"],
+              "port": "{{puertoClientes}}",
+              "path": ["api", "clientes"]
+            }
+          }
+        },
+        {
+          "name": "Crear cliente Juan Osorio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201 con la cabecera Location', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.response.to.have.header('Location');",
+                  "});",
+                  "const cliente = pm.response.json();",
+                  "pm.test('Registra a Juan Osorio activo y sin exponer la contraseña', () => {",
+                  "  pm.expect(cliente.name).to.eql('Juan Osorio');",
+                  "  pm.expect(cliente.active).to.eql(true);",
+                  "  pm.expect(cliente).to.not.have.property('password');",
+                  "});",
+                  "pm.collectionVariables.set('juanOsorioId', cliente.customerId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Juan Osorio\",\n  \"gender\": \"MALE\",\n  \"age\": 40,\n  \"identification\": \"1709876542\",\n  \"address\": \"13 junio y Equinoccial\",\n  \"phone\": \"098874587\",\n  \"password\": \"1245\"\n}"
+            },
+            "url": {
+              "raw": "http://{{servidor}}:{{puertoClientes}}/api/clientes",
+              "protocol": "http",
+              "host": ["{{servidor}}"],
+              "port": "{{puertoClientes}}",
+              "path": ["api", "clientes"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Creación de cuentas",
+      "item": [
+        {
+          "name": "Crear cuenta 478758 de Jose Lema",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const syncAttempts = Number(pm.collectionVariables.get('syncAttempts'));",
+                  "const notSynchronized = pm.response.code === 422 && pm.response.json().code === 'CUSTOMER_NOT_SYNCHRONIZED';",
+                  "if (notSynchronized && syncAttempts < 15) {",
+                  "  pm.collectionVariables.set('syncAttempts', syncAttempts + 1);",
+                  "  postman.setNextRequest(pm.info.requestName);",
+                  "  setTimeout(() => {}, 1000);",
+                  "} else {",
+                  "  pm.collectionVariables.set('syncAttempts', 0);",
+                  "  pm.test('Responde 201 con la cabecera Location', () => {",
+                  "    pm.response.to.have.status(201);",
+                  "    pm.response.to.have.header('Location');",
+                  "  });",
+                  "  pm.test('Abre la cuenta de ahorros 478758 con saldo 2000', () => {",
+                  "    const cuenta = pm.response.json();",
+                  "    pm.expect(cuenta.accountNumber).to.eql('478758');",
+                  "    pm.expect(cuenta.type).to.eql('SAVINGS');",
+                  "    pm.expect(cuenta.initialBalance).to.eql(2000);",
+                  "    pm.expect(cuenta.availableBalance).to.eql(2000);",
+                  "    pm.expect(cuenta.customerId).to.eql(pm.collectionVariables.get('joseLemaId'));",
+                  "    pm.expect(cuenta.active).to.eql(true);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"478758\",\n  \"type\": \"Ahorros\",\n  \"initialBalance\": 2000,\n  \"customerId\": \"{{joseLemaId}}\"\n}"
+            },
+            "url": {
+              "raw": "http://{{servidor}}:{{puertoCuentas}}/api/cuentas",
+              "protocol": "http",
+              "host": ["{{servidor}}"],
+              "port": "{{puertoCuentas}}",
+              "path": ["api", "cuentas"]
+            }
+          }
+        },
+        {
+          "name": "Crear cuenta 225487 de Marianela Montalvo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const syncAttempts = Number(pm.collectionVariables.get('syncAttempts'));",
+                  "const notSynchronized = pm.response.code === 422 && pm.response.json().code === 'CUSTOMER_NOT_SYNCHRONIZED';",
+                  "if (notSynchronized && syncAttempts < 15) {",
+                  "  pm.collectionVariables.set('syncAttempts', syncAttempts + 1);",
+                  "  postman.setNextRequest(pm.info.requestName);",
+                  "  setTimeout(() => {}, 1000);",
+                  "} else {",
+                  "  pm.collectionVariables.set('syncAttempts', 0);",
+                  "  pm.test('Responde 201 con la cabecera Location', () => {",
+                  "    pm.response.to.have.status(201);",
+                  "    pm.response.to.have.header('Location');",
+                  "  });",
+                  "  pm.test('Abre la cuenta corriente 225487 con saldo 100', () => {",
+                  "    const cuenta = pm.response.json();",
+                  "    pm.expect(cuenta.accountNumber).to.eql('225487');",
+                  "    pm.expect(cuenta.type).to.eql('CHECKING');",
+                  "    pm.expect(cuenta.initialBalance).to.eql(100);",
+                  "    pm.expect(cuenta.availableBalance).to.eql(100);",
+                  "    pm.expect(cuenta.customerId).to.eql(pm.collectionVariables.get('marianelaMontalvoId'));",
+                  "    pm.expect(cuenta.active).to.eql(true);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"225487\",\n  \"type\": \"Corriente\",\n  \"initialBalance\": 100,\n  \"customerId\": \"{{marianelaMontalvoId}}\"\n}"
+            },
+            "url": {
+              "raw": "http://{{servidor}}:{{puertoCuentas}}/api/cuentas",
+              "protocol": "http",
+              "host": ["{{servidor}}"],
+              "port": "{{puertoCuentas}}",
+              "path": ["api", "cuentas"]
+            }
+          }
+        },
+        {
+          "name": "Crear cuenta 495878 de Juan Osorio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const syncAttempts = Number(pm.collectionVariables.get('syncAttempts'));",
+                  "const notSynchronized = pm.response.code === 422 && pm.response.json().code === 'CUSTOMER_NOT_SYNCHRONIZED';",
+                  "if (notSynchronized && syncAttempts < 15) {",
+                  "  pm.collectionVariables.set('syncAttempts', syncAttempts + 1);",
+                  "  postman.setNextRequest(pm.info.requestName);",
+                  "  setTimeout(() => {}, 1000);",
+                  "} else {",
+                  "  pm.collectionVariables.set('syncAttempts', 0);",
+                  "  pm.test('Responde 201 con la cabecera Location', () => {",
+                  "    pm.response.to.have.status(201);",
+                  "    pm.response.to.have.header('Location');",
+                  "  });",
+                  "  pm.test('Abre la cuenta de ahorros 495878 con saldo 0', () => {",
+                  "    const cuenta = pm.response.json();",
+                  "    pm.expect(cuenta.accountNumber).to.eql('495878');",
+                  "    pm.expect(cuenta.type).to.eql('SAVINGS');",
+                  "    pm.expect(cuenta.initialBalance).to.eql(0);",
+                  "    pm.expect(cuenta.availableBalance).to.eql(0);",
+                  "    pm.expect(cuenta.customerId).to.eql(pm.collectionVariables.get('juanOsorioId'));",
+                  "    pm.expect(cuenta.active).to.eql(true);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"495878\",\n  \"type\": \"Ahorros\",\n  \"initialBalance\": 0,\n  \"customerId\": \"{{juanOsorioId}}\"\n}"
+            },
+            "url": {
+              "raw": "http://{{servidor}}:{{puertoCuentas}}/api/cuentas",
+              "protocol": "http",
+              "host": ["{{servidor}}"],
+              "port": "{{puertoCuentas}}",
+              "path": ["api", "cuentas"]
+            }
+          }
+        },
+        {
+          "name": "Crear cuenta 496825 de Marianela Montalvo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201 con la cabecera Location', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.response.to.have.header('Location');",
+                  "});",
+                  "pm.test('Abre la cuenta de ahorros 496825 con saldo 540', () => {",
+                  "  const cuenta = pm.response.json();",
+                  "  pm.expect(cuenta.accountNumber).to.eql('496825');",
+                  "  pm.expect(cuenta.type).to.eql('SAVINGS');",
+                  "  pm.expect(cuenta.initialBalance).to.eql(540);",
+                  "  pm.expect(cuenta.availableBalance).to.eql(540);",
+                  "  pm.expect(cuenta.customerId).to.eql(pm.collectionVariables.get('marianelaMontalvoId'));",
+                  "  pm.expect(cuenta.active).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"496825\",\n  \"type\": \"Ahorros\",\n  \"initialBalance\": 540,\n  \"customerId\": \"{{marianelaMontalvoId}}\"\n}"
+            },
+            "url": {
+              "raw": "http://{{servidor}}:{{puertoCuentas}}/api/cuentas",
+              "protocol": "http",
+              "host": ["{{servidor}}"],
+              "port": "{{puertoCuentas}}",
+              "path": ["api", "cuentas"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Nueva cuenta corriente para Jose Lema",
+      "item": [
+        {
+          "name": "Crear cuenta 585545 de Jose Lema",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201 con la cabecera Location', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.response.to.have.header('Location');",
+                  "});",
+                  "pm.test('Abre la cuenta corriente 585545 con saldo 1000', () => {",
+                  "  const cuenta = pm.response.json();",
+                  "  pm.expect(cuenta.accountNumber).to.eql('585545');",
+                  "  pm.expect(cuenta.type).to.eql('CHECKING');",
+                  "  pm.expect(cuenta.initialBalance).to.eql(1000);",
+                  "  pm.expect(cuenta.availableBalance).to.eql(1000);",
+                  "  pm.expect(cuenta.customerId).to.eql(pm.collectionVariables.get('joseLemaId'));",
+                  "  pm.expect(cuenta.active).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"585545\",\n  \"type\": \"Corriente\",\n  \"initialBalance\": 1000,\n  \"customerId\": \"{{joseLemaId}}\"\n}"
+            },
+            "url": {
+              "raw": "http://{{servidor}}:{{puertoCuentas}}/api/cuentas",
+              "protocol": "http",
+              "host": ["{{servidor}}"],
+              "port": "{{puertoCuentas}}",
+              "path": ["api", "cuentas"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Movimientos",
+      "item": [
+        {
+          "name": "Retiro de 575 en 478758",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201 con la cabecera Location', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.response.to.have.header('Location');",
+                  "});",
+                  "pm.test('El retiro de 575 deja la cuenta 478758 con saldo 1425', () => {",
+                  "  const movimiento = pm.response.json();",
+                  "  pm.expect(movimiento.accountNumber).to.eql('478758');",
+                  "  pm.expect(movimiento.type).to.eql('WITHDRAWAL');",
+                  "  pm.expect(movimiento.amount).to.eql(-575);",
+                  "  pm.expect(movimiento.balanceAfter).to.eql(1425);",
+                  "  pm.expect(movimiento.status).to.eql('POSTED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"478758\",\n  \"amount\": -575\n}"
+            },
+            "url": {
+              "raw": "http://{{servidor}}:{{puertoCuentas}}/api/movimientos",
+              "protocol": "http",
+              "host": ["{{servidor}}"],
+              "port": "{{puertoCuentas}}",
+              "path": ["api", "movimientos"]
+            }
+          }
+        },
+        {
+          "name": "Depósito de 600 en 225487",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201 con la cabecera Location', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.response.to.have.header('Location');",
+                  "});",
+                  "pm.test('El depósito de 600 deja la cuenta 225487 con saldo 700', () => {",
+                  "  const movimiento = pm.response.json();",
+                  "  pm.expect(movimiento.accountNumber).to.eql('225487');",
+                  "  pm.expect(movimiento.type).to.eql('DEPOSIT');",
+                  "  pm.expect(movimiento.amount).to.eql(600);",
+                  "  pm.expect(movimiento.balanceAfter).to.eql(700);",
+                  "  pm.expect(movimiento.status).to.eql('POSTED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"225487\",\n  \"amount\": 600\n}"
+            },
+            "url": {
+              "raw": "http://{{servidor}}:{{puertoCuentas}}/api/movimientos",
+              "protocol": "http",
+              "host": ["{{servidor}}"],
+              "port": "{{puertoCuentas}}",
+              "path": ["api", "movimientos"]
+            }
+          }
+        },
+        {
+          "name": "Depósito de 150 en 495878",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201 con la cabecera Location', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.response.to.have.header('Location');",
+                  "});",
+                  "pm.test('El depósito de 150 deja la cuenta 495878 con saldo 150', () => {",
+                  "  const movimiento = pm.response.json();",
+                  "  pm.expect(movimiento.accountNumber).to.eql('495878');",
+                  "  pm.expect(movimiento.type).to.eql('DEPOSIT');",
+                  "  pm.expect(movimiento.amount).to.eql(150);",
+                  "  pm.expect(movimiento.balanceAfter).to.eql(150);",
+                  "  pm.expect(movimiento.status).to.eql('POSTED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"495878\",\n  \"amount\": 150\n}"
+            },
+            "url": {
+              "raw": "http://{{servidor}}:{{puertoCuentas}}/api/movimientos",
+              "protocol": "http",
+              "host": ["{{servidor}}"],
+              "port": "{{puertoCuentas}}",
+              "path": ["api", "movimientos"]
+            }
+          }
+        },
+        {
+          "name": "Retiro de 540 en 496825",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201 con la cabecera Location', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.response.to.have.header('Location');",
+                  "});",
+                  "pm.test('El retiro de 540 deja la cuenta 496825 con saldo 0', () => {",
+                  "  const movimiento = pm.response.json();",
+                  "  pm.expect(movimiento.accountNumber).to.eql('496825');",
+                  "  pm.expect(movimiento.type).to.eql('WITHDRAWAL');",
+                  "  pm.expect(movimiento.amount).to.eql(-540);",
+                  "  pm.expect(movimiento.balanceAfter).to.eql(0);",
+                  "  pm.expect(movimiento.status).to.eql('POSTED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"496825\",\n  \"amount\": -540\n}"
+            },
+            "url": {
+              "raw": "http://{{servidor}}:{{puertoCuentas}}/api/movimientos",
+              "protocol": "http",
+              "host": ["{{servidor}}"],
+              "port": "{{puertoCuentas}}",
+              "path": ["api", "movimientos"]
+            }
+          }
+        },
+        {
+          "name": "Retiro sin saldo en 496825",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 422 en formato Problem Details', () => {",
+                  "  pm.response.to.have.status(422);",
+                  "  pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "});",
+                  "pm.test('Rechaza el retiro con el mensaje Saldo no disponible', () => {",
+                  "  const problema = pm.response.json();",
+                  "  pm.expect(problema.code).to.eql('INSUFFICIENT_FUNDS');",
+                  "  pm.expect(problema.detail).to.eql('Saldo no disponible');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"496825\",\n  \"amount\": -10\n}"
+            },
+            "url": {
+              "raw": "http://{{servidor}}:{{puertoCuentas}}/api/movimientos",
+              "protocol": "http",
+              "host": ["{{servidor}}"],
+              "port": "{{puertoCuentas}}",
+              "path": ["api", "movimientos"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Listado de movimientos",
+      "item": [
+        {
+          "name": "Reporte de Marianela Montalvo",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const guayaquilOffsetMs = 5 * 60 * 60 * 1000;",
+                  "const dayMs = 24 * 60 * 60 * 1000;",
+                  "const todayInGuayaquil = new Date(Date.now() - guayaquilOffsetMs);",
+                  "const yesterdayInGuayaquil = new Date(todayInGuayaquil.getTime() - dayMs);",
+                  "pm.collectionVariables.set('reportFrom', yesterdayInGuayaquil.toISOString().slice(0, 10));",
+                  "pm.collectionVariables.set('reportTo', todayInGuayaquil.toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const reporte = pm.response.json();",
+                  "const cuenta = (numero) => reporte.accounts.find((c) => c.accountNumber === numero);",
+                  "pm.test('Corresponde a Marianela Montalvo en el periodo pedido', () => {",
+                  "  pm.expect(reporte.customer.customerId).to.eql(pm.collectionVariables.get('marianelaMontalvoId'));",
+                  "  pm.expect(reporte.customer.name).to.eql('Marianela Montalvo');",
+                  "  pm.expect(reporte.period.from).to.eql(pm.collectionVariables.get('reportFrom'));",
+                  "  pm.expect(reporte.period.to).to.eql(pm.collectionVariables.get('reportTo'));",
+                  "});",
+                  "pm.test('Incluye solo sus cuentas 225487 y 496825', () => {",
+                  "  pm.expect(reporte.accounts.map((c) => c.accountNumber).sort()).to.eql(['225487', '496825']);",
+                  "});",
+                  "pm.test('225487: saldo inicial 100, depósito de 600 y saldo disponible 700', () => {",
+                  "  const corriente = cuenta('225487');",
+                  "  pm.expect(corriente.type).to.eql('CHECKING');",
+                  "  pm.expect(corriente.initialBalance).to.eql(100);",
+                  "  pm.expect(corriente.availableBalance).to.eql(700);",
+                  "  pm.expect(corriente.transactions).to.have.lengthOf(1);",
+                  "  pm.expect(corriente.transactions[0].type).to.eql('DEPOSIT');",
+                  "  pm.expect(corriente.transactions[0].amount).to.eql(600);",
+                  "  pm.expect(corriente.transactions[0].balanceAfter).to.eql(700);",
+                  "});",
+                  "pm.test('496825: saldo inicial 540, retiro de 540 y saldo disponible 0', () => {",
+                  "  const ahorros = cuenta('496825');",
+                  "  pm.expect(ahorros.type).to.eql('SAVINGS');",
+                  "  pm.expect(ahorros.initialBalance).to.eql(540);",
+                  "  pm.expect(ahorros.availableBalance).to.eql(0);",
+                  "  pm.expect(ahorros.transactions).to.have.lengthOf(1);",
+                  "  pm.expect(ahorros.transactions[0].type).to.eql('WITHDRAWAL');",
+                  "  pm.expect(ahorros.transactions[0].amount).to.eql(-540);",
+                  "  pm.expect(ahorros.transactions[0].balanceAfter).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://{{servidor}}:{{puertoCuentas}}/api/reportes?clienteId={{marianelaMontalvoId}}&fecha={{reportFrom}},{{reportTo}}",
+              "protocol": "http",
+              "host": ["{{servidor}}"],
+              "port": "{{puertoCuentas}}",
+              "path": ["api", "reportes"],
+              "query": [
+                {
+                  "key": "clienteId",
+                  "value": "{{marianelaMontalvoId}}"
+                },
+                {
+                  "key": "fecha",
+                  "value": "{{reportFrom}},{{reportTo}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "joseLemaId",
+      "value": ""
+    },
+    {
+      "key": "marianelaMontalvoId",
+      "value": ""
+    },
+    {
+      "key": "juanOsorioId",
+      "value": ""
+    },
+    {
+      "key": "syncAttempts",
+      "value": "0"
+    },
+    {
+      "key": "reportFrom",
+      "value": ""
+    },
+    {
+      "key": "reportTo",
+      "value": ""
+    }
+  ]
+}
