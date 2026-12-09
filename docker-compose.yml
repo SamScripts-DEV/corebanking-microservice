@@ -60,6 +60,7 @@ services:
       context: .
       dockerfile: customer-service/Dockerfile
     image: corebanking/customer-service
+    restart: unless-stopped
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/customer_db
       SPRING_DATASOURCE_USERNAME: ${CUSTOMER_DB_USER:?}
@@ -86,6 +87,7 @@ services:
       context: .
       dockerfile: account-service/Dockerfile
     image: corebanking/account-service
+    restart: unless-stopped
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/account_db
       SPRING_DATASOURCE_USERNAME: ${ACCOUNT_DB_USER:?}

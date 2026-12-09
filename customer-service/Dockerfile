@@ -6,7 +6,9 @@ COPY pom.xml ./
 COPY customer-service/pom.xml customer-service/
 COPY account-service/pom.xml account-service/
 COPY customer-service/src/main/ customer-service/src/main/
-RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -q -pl customer-service -am -Dmaven.test.skip=true -Djacoco.skip=true package
+RUN --mount=type=cache,target=/root/.m2 \
+    ./mvnw -B -q -pl customer-service -am \
+    -Dmaven.test.skip=true -Djacoco.skip=true package
 RUN cp customer-service/target/customer-service-*.jar application.jar \
  && java -Djarmode=tools -jar application.jar extract --layers --destination extracted
 
@@ -25,4 +27,4 @@ COPY --from=build /workspace/extracted/snapshot-dependencies/ ./
 COPY --from=build /workspace/extracted/application/ ./
 USER 10001:10001
 EXPOSE 8081
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-jar", "application.jar"]
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=60.0", "-jar", "application.jar"]
