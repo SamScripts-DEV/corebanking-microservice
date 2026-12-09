@@ -44,6 +44,8 @@ final class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   private static final String UNSUPPORTED_SORT_PROPERTY = "UNSUPPORTED_SORT_PROPERTY";
   private static final String INTERNAL_ERROR = "INTERNAL_ERROR";
   private static final String UNEXPECTED_ERROR_LOG = "Unexpected error while handling the request";
+  private static final String DOMAIN_REJECTION_LOG =
+      "Request rejected by domain rule {} with HTTP status {}";
   private static final String SORT_FIELD = "sort";
   private static final char CODE_SEPARATOR = '_';
   private static final char SLUG_SEPARATOR = '-';
@@ -139,6 +141,7 @@ final class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   }
 
   private ProblemDetail domainProblem(HttpStatus status, DomainException exception) {
+    LOG.info(DOMAIN_REJECTION_LOG, exception.errorCode(), status.value());
     String detail =
         messageSource.getMessage(
             exception.errorCode(), exception.messageArguments(), LocaleContextHolder.getLocale());

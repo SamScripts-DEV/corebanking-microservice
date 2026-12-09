@@ -119,6 +119,9 @@ class GlobalExceptionHandlerTest {
   private static final String UNEXPECTED_FAILURE_CAUSE = "connection to account_db refused";
   private static final String UNWRITABLE_RESPONSE_CAUSE = "could not write AccountResponse";
   private static final String UNEXPECTED_ERROR_LOG = "Unexpected error while handling the request";
+  private static final String INFO_LEVEL = "INFO";
+  private static final String ACCOUNT_HAS_BALANCE_REJECTION_LOG =
+      "Request rejected by domain rule ACCOUNT_HAS_BALANCE with HTTP status 422";
 
   private static final String OPENING_JSON_TEMPLATE =
       """
@@ -329,6 +332,22 @@ class GlobalExceptionHandlerTest {
         .containsEntry(DETAIL, INTERNAL_ERROR_DETAIL)
         .containsEntry(CODE, INTERNAL_ERROR);
     assertThat(output.getOut()).contains(UNEXPECTED_ERROR_LOG, failure.getClass().getName());
+  }
+
+  @Test
+  void domainRejectionIsLoggedAtInfoWithCodeAndStatusButWithoutAccountNumber(
+      CapturedOutput output) {
+    doThrow(new AccountHasBalanceException(JOSE_LEMA_SAVINGS_NUMBER))
+        .when(deactivateAccountUseCase)
+        .deactivate(JOSE_LEMA_SAVINGS_NUMBER);
+
+    MvcTestResult result = mvc.delete().uri(ACCOUNT_PATH, JOSE_LEMA_SAVINGS_NUMBER).exchange();
+
+    assertThat(result).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+    assertThat(output.getOut().lines())
+        .anySatisfy(
+            line -> assertThat(line).contains(INFO_LEVEL, ACCOUNT_HAS_BALANCE_REJECTION_LOG));
+    assertThat(output.getOut()).doesNotContain(JOSE_LEMA_SAVINGS_NUMBER);
   }
 
   @Test
