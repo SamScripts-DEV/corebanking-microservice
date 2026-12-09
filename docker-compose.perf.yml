@@ -1,0 +1,28 @@
+services:
+  postgres:
+    cpus: 1.0
+    mem_limit: 512m
+
+  kafka:
+    cpus: 0.5
+    mem_limit: 768m
+    healthcheck:
+      interval: 30s
+      timeout: 20s
+      start_interval: 5s
+
+  customer-service:
+    cpus: 1.0
+    mem_limit: 768m
+    environment:
+      JAVA_TOOL_OPTIONS: ${PERF_JAVA_TOOL_OPTIONS:-}
+      SPRING_THREADS_VIRTUAL_ENABLED: ${PERF_VIRTUAL_THREADS:-false}
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: ${PERF_POOL_SIZE:-10}
+
+  account-service:
+    cpus: 1.0
+    mem_limit: 768m
+    environment:
+      JAVA_TOOL_OPTIONS: ${PERF_JAVA_TOOL_OPTIONS:-}
+      SPRING_THREADS_VIRTUAL_ENABLED: ${PERF_VIRTUAL_THREADS:-false}
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: ${PERF_POOL_SIZE:-10}
