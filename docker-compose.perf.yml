@@ -4,12 +4,13 @@ services:
     mem_limit: 512m
 
   kafka:
-    cpus: 0.5
+    cpus: 1.0
     mem_limit: 768m
     healthcheck:
+      test: ["CMD", "bash", "-c", "</dev/tcp/localhost/19092"]
       interval: 30s
       timeout: 20s
-      start_interval: 5s
+      start_interval: 15s
 
   customer-service:
     cpus: 1.0
