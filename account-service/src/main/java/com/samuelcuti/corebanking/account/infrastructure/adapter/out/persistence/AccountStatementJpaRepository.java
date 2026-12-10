@@ -2,7 +2,6 @@ package com.samuelcuti.corebanking.account.infrastructure.adapter.out.persistenc
 
 import com.samuelcuti.corebanking.account.domain.model.Account;
 import java.time.Instant;
-import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.Query;
@@ -23,13 +22,12 @@ interface AccountStatementJpaRepository extends Repository<Account, Long> {
   @Query(
       """
       select new com.samuelcuti.corebanking.account.infrastructure.adapter.out.persistence.StatementTransactionRow(
-          t.account.id, t.transactionId, t.type, t.amount, t.balanceAfter, t.occurredAt, t.status)
+          t.transactionId, t.type, t.amount, t.balanceAfter, t.occurredAt, t.status)
       from Transaction t
-      where t.account.id in :accountIds
+      where t.account.id = :accountId
         and t.occurredAt >= :start
         and t.occurredAt < :end
       order by t.occurredAt, t.id
       """)
-  List<StatementTransactionRow> findTransactionRowsOf(
-      Collection<Long> accountIds, Instant start, Instant end);
+  List<StatementTransactionRow> findTransactionRowsOf(Long accountId, Instant start, Instant end);
 }

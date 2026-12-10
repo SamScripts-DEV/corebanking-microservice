@@ -8,7 +8,6 @@ import java.time.Instant;
 import java.util.UUID;
 
 record StatementTransactionRow(
-    Long accountId,
     UUID transactionId,
     TransactionType type,
     BigDecimal amount,

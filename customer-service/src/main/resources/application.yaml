@@ -10,7 +10,7 @@ spring:
       pageable:
         max-page-size: 100
   jpa:
-    open-in-view: false
+    open-in-view: true
     hibernate:
       ddl-auto: validate
   kafka:

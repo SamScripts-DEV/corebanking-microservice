@@ -1,0 +1,1 @@
+DROP INDEX ix_account_transaction_account_id_occurred_at;

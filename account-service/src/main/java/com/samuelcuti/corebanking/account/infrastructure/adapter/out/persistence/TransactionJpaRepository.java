@@ -18,13 +18,11 @@ interface TransactionJpaRepository extends JpaRepository<Transaction, Long> {
 
   boolean existsByAccountAccountNumber(String accountNumber);
 
-  @Query(
-      value = "select t from Transaction t join fetch t.account",
-      countQuery = "select count(t) from Transaction t")
+  @Query(value = "select t from Transaction t", countQuery = "select count(t) from Transaction t")
   Page<Transaction> findAllWithAccount(Pageable pageable);
 
   @Query(
-      value = "select t from Transaction t join fetch t.account a where a.accountNumber = ?1",
+      value = "select t from Transaction t where t.account.accountNumber = ?1",
       countQuery = "select count(t) from Transaction t where t.account.accountNumber = ?1")
   Page<Transaction> findAllWithAccountByAccountNumber(String accountNumber, Pageable pageable);
 }
