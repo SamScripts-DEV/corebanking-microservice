@@ -359,7 +359,7 @@ Criterios de aprobación (umbrales de k6): p95 < 500 ms, p99 < 1 s y errores < 1
 | R3 | R2 + pool de Hikari de 3 conexiones (punto de partida de la fórmula de HikariCP para una base de 1 núcleo) |
 | R4 | R2 + G1GC (`-XX:+UseG1GC`) |
 
-R0 se ejecutó dos veces para medir el ruido del propio entorno. R0a corrió con el servidor de lenguaje Java del editor activo; desde R0b se desactivó.
+R0 se ejecutó dos veces para medir el ruido del propio entorno. R0a corrió con el servidor de lenguaje Java del editor activo; desde R0b se desactivó. Los archivos `R0-*` corresponden a R0b; de R0a solo se conservan las cifras de estas tablas.
 
 ### Resultados
 
@@ -370,13 +370,13 @@ Latencia en milisegundos (p95 / p99):
 | R0a | 61 / 657 | 403 / 474 | 926 / 2072 | 150 req/s |
 | R0b | 81 / 1268 | 564 / 854 | 1496 / 2393 | 150 req/s |
 | R1 | 34 / 341 | 670 / 804 | 373 / 965 | 200 req/s (\*) |
-| **R2** | **29 / 52** | **294 / 321** | **22 / 111** | ninguno hasta 200 req/s (\*) |
+| **R2** | **29 / 51** | **294 / 321** | **22 / 111** | ninguno hasta 200 req/s (\*) |
 | R3 | 34 / 99 | 506 / 710 | 347 / 758 | 150 req/s |
 | R4 | 33 / 224 | 803 / 1097 | 93 / 373 | ninguno hasta 200 req/s |
 
-(\*) En R1 y R2, el p99 del nivel de 100 req/s incumple por un único bloqueo esporádico (ver hallazgos), mientras que los niveles superiores cumplen.
+(\*) Sin contar 100 req/s, que en R1 y R2 incumple solo el p99 por un bloqueo aislado (máximo 3,3 y 3,6 s; ver hallazgos).
 
-Recursos durante el escenario stress, medidos con `load-tests/snap.sh` antes y después de cada escenario:
+Recursos durante el escenario stress, medidos con `load-tests/snap.sh` antes y después de cada escenario. La columna req/s divide el total de peticiones entre los 240 s de los seis niveles; la carga media ofrecida es de 100 req/s. Los deltas de `snap.sh` incluyen también la siembra y el calentamiento del escenario:
 
 | Ronda | Peticiones (req/s) | Iteraciones que k6 no pudo lanzar | Espera media por una conexión de Hikari (account) | Periodos de CPU frenados por el cgroup (account) |
 |---|---|---|---|---|
@@ -391,14 +391,14 @@ En todas las rondas hubo 0 % de errores, ningún timeout de Hikari y el escenari
 
 ### Margen de ruido
 
-R0a y R0b tienen la misma configuración y difieren hasta 2 veces (p99 de realistic: 657 frente a 1268 ms; espera de Hikari en stress: 77 frente a 198 ms). Por eso solo se considera efecto real una diferencia mayor que ese margen y que se repite en varias métricas. Lo estable entre ambas corridas es el punto de quiebre, el 0 % de errores, el saldo exacto y la cola en el pool de conexiones.
+R0a y R0b tienen la misma configuración y difieren hasta 2,6 veces (p99 de realistic: 657 frente a 1268 ms; espera de Hikari en stress: 77 frente a 198 ms). Por eso solo se considera efecto real una diferencia mayor que ese margen y que se repite en varias métricas. Lo estable entre ambas corridas es el punto de quiebre, el 0 % de errores, el saldo exacto y la cola en el pool de conexiones.
 
 ### Conclusiones
 
 1. **Open Session in View y N+1 (R0 → R1):** el quiebre pasa de 150 a 200 req/s y el p95 de stress baja de 926–1496 ms a 373 ms. Con Open Session in View, cada petición retiene su conexión hasta enviar la respuesta: con 10 conexiones y 120 usuarios virtuales, el panel de Hikari llega a unas 100 peticiones en espera. El escenario hotspot no mejora, porque su cuello de botella es el bloqueo de la fila, no el pool.
-2. **Hilos virtuales (R1 → R2):** es la mejora más grande. El p95 de stress baja de 373 a 22 ms, el nivel de 200 req/s cumple los criterios y hotspot vuelve a aprobar. Con hilos de plataforma, account llegaba a unos 150 hilos compitiendo por 1 CPU y el cgroup frenaba el contenedor con frecuencia. Si lo frenaba mientras un hilo tenía una conexión o el bloqueo de la cuenta, ese recurso quedaba retenido más tiempo. Con hilos virtuales, account se mantiene en unos 30 hilos, el throttling baja a un tercio y la espera de Hikari a la octava parte. La hipótesis inicial era que los hilos virtuales no reducirían la espera del pool; la medición la desmintió. Por eso se activaron en `main`.
-3. **Pool de 3 conexiones (R2 → R3):** empeora todas las métricas (p95 de stress 16 veces mayor y vuelve a quebrar a 150 req/s). La fórmula de HikariCP cuenta las consultas activas en la base, pero cada transacción de account retiene su conexión durante varios viajes de red (`SELECT … FOR UPDATE`, insert, update y commit), y en account los 3 consumidores de Kafka comparten ese mismo pool. Se mantiene el valor por defecto de 10.
-4. **G1 con 1 CPU (R2 → R4):** el p95 de stress es 4 veces mayor y hotspot vuelve a incumplir. G1 hace parte de su trabajo con hilos concurrentes, que compiten con la aplicación por la única CPU. Su único punto a favor fue un peor caso más bajo (993 frente a 3625 ms). No se fija ningún recolector: con 1 CPU y 768 MB la JVM elige SerialGC, y con 2 o más CPU elegiría G1, que ahí es la opción adecuada.
+2. **Hilos virtuales (R1 → R2):** es la mejora más grande. El p95 de stress baja de 373 a 22 ms (17 veces, muy por encima del ruido) y el nivel de 200 req/s cumple los criterios. Hotspot pasa a aprobar, pero esa mejora (2,3 veces) está dentro del margen de ruido y no se atribuye a este cambio. Con hilos de plataforma, account llegaba a unos 150 hilos compitiendo por 1 CPU y el cgroup frenaba el contenedor con frecuencia. Si lo frenaba mientras un hilo tenía una conexión o el bloqueo de la cuenta, ese recurso quedaba retenido más tiempo. Con hilos virtuales, account se mantiene en unos 30 hilos, el throttling baja a un tercio y la espera de Hikari a la octava parte. La hipótesis inicial era que los hilos virtuales no reducirían la espera del pool; la medición la desmintió. Por eso se activaron en `main`.
+3. **Pool de 3 conexiones (R2 → R3):** empeora el escenario stress (p95 16 veces mayor y vuelve a quebrar a 150 req/s); el empeoramiento de hotspot (1,7 veces) queda dentro del ruido. La fórmula de HikariCP cuenta las consultas activas en la base, pero cada transacción de account retiene su conexión durante varios viajes de red (`SELECT … FOR UPDATE`, insert, update y commit). En producción, además, los 3 consumidores de Kafka comparten ese pool. Se mantiene el valor por defecto de 10.
+4. **G1 con 1 CPU (R2 → R4):** el p95 de stress es 4 veces mayor y hotspot vuelve a incumplir. G1 hace parte de su trabajo con hilos concurrentes, que compiten con la aplicación por la única CPU. Las diferencias a su favor (peor caso de 993 frente a 3625 ms, 118 frente a 232 iteraciones perdidas) están dentro del ruido. No se fija ningún recolector: con 1 CPU y 768 MB la JVM elige SerialGC, y con 2 o más CPU elegiría G1, que ahí es la opción adecuada.
 
 ![Stress en R0b: latencia, peticiones por debajo de 500 ms y pool de Hikari](docs/images/perf-R0-stress-1.png)
 
@@ -424,7 +424,18 @@ k6r() { docker compose -f docker-compose.yml -f docker-compose.perf.yml --profil
 snap before-realistic; k6r realistic; snap after-realistic; k6r hotspot; snap after-hotspot; k6r stress; snap after-stress
 ```
 
-Las variables `PERF_VIRTUAL_THREADS` (por defecto `true`), `PERF_POOL_SIZE` (por defecto `10`) y `PERF_JAVA_TOOL_OPTIONS` (por ejemplo `-XX:+UseG1GC`) cambian la configuración sin recompilar. Deben exportarse antes de levantar el stack y mantenerse al ejecutar k6; si no, Compose recrea los servicios con otra configuración. La ronda R0 requiere construir las imágenes desde la rama `perf/baseline`, que no se integra en `main`.
+Las variables `PERF_VIRTUAL_THREADS` (por defecto `true`), `PERF_POOL_SIZE` (por defecto `10`) y `PERF_JAVA_TOOL_OPTIONS` cambian la configuración sin recompilar:
+
+| Ronda | Variables |
+|---|---|
+| R0, R1 | `PERF_VIRTUAL_THREADS=false` |
+| R2 | Valores por defecto |
+| R3 | `PERF_POOL_SIZE=3` |
+| R4 | `PERF_JAVA_TOOL_OPTIONS=-XX:+UseG1GC` |
+
+Deben exportarse antes de levantar el stack y mantenerse al ejecutar k6; si no, Compose recrea los servicios con otra configuración. La ronda R0 requiere construir las imágenes desde la rama `perf/baseline`, publicada en el repositorio pero no integrada en `main`.
+
+Los comandos se ejecutan desde la raíz del repositorio. `snap.sh` lee el throttling en `/sys/fs/cgroup/system.slice/docker-<id>.scope/cpu.stat`, la ruta de Docker con cgroup v2 y el driver systemd. El contenedor de k6 escribe en `load-tests/results/` con el usuario `PERF_UID:PERF_GID` (por defecto `1000:1000`); si el usuario local es otro, se exportan `PERF_UID=$(id -u)` y `PERF_GID=$(id -g)`.
 
 ## Pruebas y cobertura
 
@@ -597,5 +608,6 @@ El resultado esperado es de 31 aserciones sin fallos.
 - **Trazas:** `account-service` registra sus logs con el `traceId` de `customer-service`, pero no crea un span hijo: sin un visor de trazas solo se correlacionan logs. Los logs de los reintentos y de la DLT quedan fuera de ese contexto.
 - **Sin autenticación** en la API, y Swagger queda habilitado; en producción se desactivaría (`springdoc.api-docs.enabled=false`). `/actuator/prometheus` también está abierto en los puertos 8081 y 8082; en producción iría en un puerto de gestión no publicado o tras autenticación.
 - **Observabilidad en equipos con poca memoria:** con el perfil `observability` corren seis contenedores. Con unos 5 GB disponibles, el sistema usa memoria de intercambio, el arranque de los servicios se alarga y algunas recolecciones de Prometheus superan su límite de 4 s, lo que deja huecos en las gráficas. El healthcheck de Kafka arranca una JVM en cada comprobación y puede marcar el broker como `unhealthy` aunque funcione.
-- **Mediciones de rendimiento en una sola máquina:** k6 comparte CPU y memoria con los servicios, y las corridas idénticas varían hasta 2 veces. Las cifras de la sección Rendimiento comparan rondas entre sí; no son una capacidad de producción.
+- **Mediciones de rendimiento en una sola máquina:** k6 comparte CPU y memoria con los servicios, y las corridas idénticas varían hasta 2,6 veces. Las cifras de la sección Rendimiento comparan rondas entre sí; no son una capacidad de producción.
+- **Hilos virtuales en `customer-service` sin medir:** las rondas solo cargan ese servicio durante la siembra. Con 1 CPU hay un único hilo de plataforma que ejecuta los hilos virtuales, y BCrypt lo ocupa varias decenas de milisegundos por cada alta sin cederlo; con muchas altas concurrentes frenaría las demás peticiones y el relay del outbox. Queda pendiente un escenario de altas concurrentes; si empeorara, se asignaría más de 1 CPU al servicio o se limitaría la concurrencia del hash.
 - **`BaseDatos.sql` es una alternativa a Flyway:** si se carga y después se arrancan los servicios sobre la misma base, Flyway encuentra tablas sin su historial y no arranca.
