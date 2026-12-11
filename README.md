@@ -94,6 +94,7 @@ Las reglas de dependencia se verifican con ArchUnit en el build: el dominio no d
 | Métricas | Micrometer con registro Prometheus; histograma de `http.server.requests` con límites exactos en 100 ms, 500 ms y 1 s; Grafana con datasource y dashboard aprovisionados desde archivos | Percentiles calculados en la aplicación: no se pueden agregar entre instancias. Solo límites SLO: p95 impreciso. Dashboards creados a mano: no son reproducibles |
 | Logs | JSON en formato ECS (Elastic Common Schema) dentro de Compose, texto legible en desarrollo; cada rechazo de negocio deja una línea `INFO` con su código y su `traceId` | JSON siempre: ilegible en local. Sin línea para los rechazos de negocio: el `traceId` de un 404, 409 o 422 no llevaría a ningún registro |
 | Trazas entre servicios | La cabecera `traceId` del evento se copia al contexto de logs (MDC) del consumidor, validada como 32 caracteres hexadecimales | Cabecera W3C `traceparent` con spans padre-hijo: solo aporta con un visor de trazas, que no forma parte del alcance |
+| Hilos y recursos de la JVM | Hilos virtuales (`spring.threads.virtual.enabled`), pool de Hikari de 10 conexiones y recolector elegido por la JVM, según las mediciones de la sección Rendimiento | Hilos de plataforma: más throttling de CPU en un contenedor de 1 CPU. Pool de 3 y G1 fijo: empeoraron la latencia bajo carga |
 
 ## Flujo de eventos y Outbox
 
@@ -327,6 +328,104 @@ Todos los errores siguen Problem Details (RFC 9457) con tres campos adicionales:
 - **Kafka con replicación:** se usa un solo nodo; en producción se usarían al menos tres brokers con factor de replicación 3.
 - **Control de concurrencia en la API** con `ETag` e `If-Match`, para detectar ediciones sobre datos leídos hace tiempo.
 
+## Rendimiento
+
+El efecto de cada optimización se midió con k6 sobre una instancia limitada, en rondas sucesivas que cambian una sola cosa cada vez. Los resúmenes de k6 están en `load-tests/results/` y las capturas de Grafana de cada ronda en `docs/images/perf-R<n>-<escenario>-{1,2}.png`.
+
+### Entorno y advertencia
+
+- k6, los servicios, PostgreSQL, Kafka y Prometheus corren en la misma máquina: 6 núcleos y unos 4,8 GB para WSL 2.
+- Límites de `docker-compose.perf.yml`: `customer-service` y `account-service` con 1 CPU y 768 MB cada uno; PostgreSQL con 1 CPU y 512 MB; Kafka con 1 CPU y 768 MB; k6 con 1 CPU.
+- La red es local y Kafka tiene un solo nodo. Los números sirven para **comparar rondas entre sí**, no como capacidad de producción.
+- Cada ronda parte de bases vacías (`down -v`), siembra sus datos por la API y calienta la JVM durante 60 s antes de medir. Grafana se levanta después de cada ronda, para no competir por CPU durante la medición.
+
+### Escenarios
+
+| Escenario | Carga | Qué mide |
+|---|---|---|
+| `realistic.js` | Hasta 40 usuarios virtuales durante 4 min, con pausas de 1 a 3 s, sobre 50 clientes con 3 cuentas cada uno: 50 % consulta de saldo, 20 % historial, 20 % movimientos de ±10 y 10 % reportes de 30 días | Latencia de un uso normal |
+| `hotspot.js` | 500 retiros de 1,00 lanzados por 20 usuarios virtuales contra una única cuenta con saldo 300 | El bloqueo pesimista: deben aplicarse exactamente 300 y rechazarse 200, con el saldo final en 0 |
+| `stress.js` | Tasa de llegada creciente: 25, 50, 75, 100, 150 y 200 peticiones/s, 40 s por nivel, hasta 120 usuarios virtuales | El punto de quiebre |
+
+Criterios de aprobación (umbrales de k6): p95 < 500 ms, p99 < 1 s y errores < 1 %.
+
+### Rondas
+
+| Ronda | Configuración |
+|---|---|
+| R0a, R0b | Rama `perf/baseline`: Open Session in View activo, reporte con 1 + N consultas, historial sin `join fetch` y sin el índice `(account_id, occurred_at)`. Hilos de plataforma, pool de 10 y SerialGC |
+| R1 | Código de `main`: sin Open Session in View, reporte con 2 consultas, `join fetch` e índice |
+| R2 | R1 + hilos virtuales |
+| R3 | R2 + pool de Hikari de 3 conexiones (punto de partida de la fórmula de HikariCP para una base de 1 núcleo) |
+| R4 | R2 + G1GC (`-XX:+UseG1GC`) |
+
+R0 se ejecutó dos veces para medir el ruido del propio entorno. R0a corrió con el servidor de lenguaje Java del editor activo; desde R0b se desactivó.
+
+### Resultados
+
+Latencia en milisegundos (p95 / p99):
+
+| Ronda | realistic | hotspot | stress | Primer nivel de stress que incumple |
+|---|---|---|---|---|
+| R0a | 61 / 657 | 403 / 474 | 926 / 2072 | 150 req/s |
+| R0b | 81 / 1268 | 564 / 854 | 1496 / 2393 | 150 req/s |
+| R1 | 34 / 341 | 670 / 804 | 373 / 965 | 200 req/s (\*) |
+| **R2** | **29 / 52** | **294 / 321** | **22 / 111** | ninguno hasta 200 req/s (\*) |
+| R3 | 34 / 99 | 506 / 710 | 347 / 758 | 150 req/s |
+| R4 | 33 / 224 | 803 / 1097 | 93 / 373 | ninguno hasta 200 req/s |
+
+(\*) En R1 y R2, el p99 del nivel de 100 req/s incumple por un único bloqueo esporádico (ver hallazgos), mientras que los niveles superiores cumplen.
+
+Recursos durante el escenario stress, medidos con `load-tests/snap.sh` antes y después de cada escenario:
+
+| Ronda | Peticiones (req/s) | Iteraciones que k6 no pudo lanzar | Espera media por una conexión de Hikari (account) | Periodos de CPU frenados por el cgroup (account) |
+|---|---|---|---|---|
+| R0a | 22 337 (93,1) | 1661 | 77 ms | 22,7 % |
+| R0b | 21 579 (89,9) | 2419 | 198 ms | 35,6 % |
+| R1 | 23 850 (99,4) | 147 | 27 ms | 16,3 % |
+| **R2** | **23 767 (99,0)** | **232** | **3,2 ms** | **5,0 %** |
+| R3 | 23 067 (96,1) | 929 | 40 ms | 9,4 % |
+| R4 | 23 881 (99,5) | 118 | 5,2 ms | 7,5 % |
+
+En todas las rondas hubo 0 % de errores, ningún timeout de Hikari y el escenario hotspot dejó el saldo exacto: 300 retiros aplicados y 200 rechazados por fondos insuficientes.
+
+### Margen de ruido
+
+R0a y R0b tienen la misma configuración y difieren hasta 2 veces (p99 de realistic: 657 frente a 1268 ms; espera de Hikari en stress: 77 frente a 198 ms). Por eso solo se considera efecto real una diferencia mayor que ese margen y que se repite en varias métricas. Lo estable entre ambas corridas es el punto de quiebre, el 0 % de errores, el saldo exacto y la cola en el pool de conexiones.
+
+### Conclusiones
+
+1. **Open Session in View y N+1 (R0 → R1):** el quiebre pasa de 150 a 200 req/s y el p95 de stress baja de 926–1496 ms a 373 ms. Con Open Session in View, cada petición retiene su conexión hasta enviar la respuesta: con 10 conexiones y 120 usuarios virtuales, el panel de Hikari llega a unas 100 peticiones en espera. El escenario hotspot no mejora, porque su cuello de botella es el bloqueo de la fila, no el pool.
+2. **Hilos virtuales (R1 → R2):** es la mejora más grande. El p95 de stress baja de 373 a 22 ms, el nivel de 200 req/s cumple los criterios y hotspot vuelve a aprobar. Con hilos de plataforma, account llegaba a unos 150 hilos compitiendo por 1 CPU y el cgroup frenaba el contenedor con frecuencia. Si lo frenaba mientras un hilo tenía una conexión o el bloqueo de la cuenta, ese recurso quedaba retenido más tiempo. Con hilos virtuales, account se mantiene en unos 30 hilos, el throttling baja a un tercio y la espera de Hikari a la octava parte. La hipótesis inicial era que los hilos virtuales no reducirían la espera del pool; la medición la desmintió. Por eso se activaron en `main`.
+3. **Pool de 3 conexiones (R2 → R3):** empeora todas las métricas (p95 de stress 16 veces mayor y vuelve a quebrar a 150 req/s). La fórmula de HikariCP cuenta las consultas activas en la base, pero cada transacción de account retiene su conexión durante varios viajes de red (`SELECT … FOR UPDATE`, insert, update y commit), y en account los 3 consumidores de Kafka comparten ese mismo pool. Se mantiene el valor por defecto de 10.
+4. **G1 con 1 CPU (R2 → R4):** el p95 de stress es 4 veces mayor y hotspot vuelve a incumplir. G1 hace parte de su trabajo con hilos concurrentes, que compiten con la aplicación por la única CPU. Su único punto a favor fue un peor caso más bajo (993 frente a 3625 ms). No se fija ningún recolector: con 1 CPU y 768 MB la JVM elige SerialGC, y con 2 o más CPU elegiría G1, que ahí es la opción adecuada.
+
+![Stress en R0b: latencia, peticiones por debajo de 500 ms y pool de Hikari](docs/images/perf-R0-stress-1.png)
+
+![Stress en R1: código optimizado con hilos de plataforma](docs/images/perf-R1-stress-1.png)
+
+![Stress en R2: hilos virtuales](docs/images/perf-R2-stress-1.png)
+
+### Hallazgos sin resolver
+
+- **Bloqueos esporádicos de 1 a 3 s:** aparecen en todas las rondas, afectan a todos los endpoints a la vez (también a la consulta de saldo, que no bloquea filas) y coinciden con pausas de GC inferiores a 35 ms por segundo. No se debían a los procesos del editor, que se descartaron en R0b. Las causas candidatas son el throttling del cgroup y el autovacuum de PostgreSQL, que revisa las tablas cada minuto. Son la principal fuente de ruido entre corridas.
+- **A esta escala, el índice no se distingue del resto de cambios de R1:** con 150 cuentas y unos miles de movimientos, el recorrido completo de la tabla cuesta pocos milisegundos, y el cuello de botella es la CPU.
+
+### Reproducir una ronda
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.perf.yml down -v
+docker compose -f docker-compose.yml -f docker-compose.perf.yml up -d --wait
+docker compose -f docker-compose.yml -f docker-compose.perf.yml --profile observability up -d prometheus
+
+source load-tests/snap.sh
+export ROUND=R2
+k6r() { docker compose -f docker-compose.yml -f docker-compose.perf.yml --profile perf run --rm -e ROUND="$ROUND" k6 run "/scripts/$1.js"; }
+snap before-realistic; k6r realistic; snap after-realistic; k6r hotspot; snap after-hotspot; k6r stress; snap after-stress
+```
+
+Las variables `PERF_VIRTUAL_THREADS` (por defecto `true`), `PERF_POOL_SIZE` (por defecto `10`) y `PERF_JAVA_TOOL_OPTIONS` (por ejemplo `-XX:+UseG1GC`) cambian la configuración sin recompilar. Deben exportarse antes de levantar el stack y mantenerse al ejecutar k6; si no, Compose recrea los servicios con otra configuración. La ronda R0 requiere construir las imágenes desde la rama `perf/baseline`, que no se integra en `main`.
+
 ## Pruebas y cobertura
 
 | Nivel | Herramienta | Qué cubre |
@@ -498,4 +597,5 @@ El resultado esperado es de 31 aserciones sin fallos.
 - **Trazas:** `account-service` registra sus logs con el `traceId` de `customer-service`, pero no crea un span hijo: sin un visor de trazas solo se correlacionan logs. Los logs de los reintentos y de la DLT quedan fuera de ese contexto.
 - **Sin autenticación** en la API, y Swagger queda habilitado; en producción se desactivaría (`springdoc.api-docs.enabled=false`). `/actuator/prometheus` también está abierto en los puertos 8081 y 8082; en producción iría en un puerto de gestión no publicado o tras autenticación.
 - **Observabilidad en equipos con poca memoria:** con el perfil `observability` corren seis contenedores. Con unos 5 GB disponibles, el sistema usa memoria de intercambio, el arranque de los servicios se alarga y algunas recolecciones de Prometheus superan su límite de 4 s, lo que deja huecos en las gráficas. El healthcheck de Kafka arranca una JVM en cada comprobación y puede marcar el broker como `unhealthy` aunque funcione.
+- **Mediciones de rendimiento en una sola máquina:** k6 comparte CPU y memoria con los servicios, y las corridas idénticas varían hasta 2 veces. Las cifras de la sección Rendimiento comparan rondas entre sí; no son una capacidad de producción.
 - **`BaseDatos.sql` es una alternativa a Flyway:** si se carga y después se arrancan los servicios sobre la misma base, Flyway encuentra tablas sin su historial y no arranca.
