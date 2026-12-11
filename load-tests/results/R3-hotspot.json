@@ -1,0 +1,400 @@
+{
+  "metrics": {
+    "hotspot_withdrawals_completed": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 300,
+        "rate": 4.419794962387714
+      }
+    },
+    "http_req_connecting": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "med": 0,
+        "max": 5.453799,
+        "p(90)": 0,
+        "p(95)": 0,
+        "p(99)": 2.289524049999995,
+        "avg": 0.06076303558394161,
+        "min": 0
+      }
+    },
+    "iteration_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 661.022512081481,
+        "min": 17.644097,
+        "med": 1007.9681385,
+        "max": 1311.498767,
+        "p(90)": 1045.9991437,
+        "p(95)": 1063.0837575,
+        "p(99)": 1151.0398040000002
+      }
+    },
+    "checks": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "rate": 1,
+        "passes": 1083,
+        "fails": 0
+      }
+    },
+    "http_req_duration{expected_response:true}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(99)": 668.5346919999997,
+        "avg": 120.62894329379563,
+        "min": 2.098,
+        "med": 61.0675015,
+        "max": 892.870543,
+        "p(90)": 298.2966685,
+        "p(95)": 394.843067
+      }
+    },
+    "http_req_waiting": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(95)": 393.92534424999997,
+        "p(99)": 667.2409619999997,
+        "avg": 120.06511020073005,
+        "min": 1.9262,
+        "med": 60.7570015,
+        "max": 892.368443,
+        "p(90)": 298.13156849999996
+      }
+    },
+    "http_reqs": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 1096,
+        "rate": 16.146984262589783
+      }
+    },
+    "vus_max": {
+      "contains": "default",
+      "values": {
+        "min": 30,
+        "max": 30,
+        "value": 30
+      },
+      "type": "gauge"
+    },
+    "http_req_duration{scenario:hotspot}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(95)": 505.8260629999999,
+        "p(99)": 710.3125206,
+        "avg": 224.70021101199993,
+        "min": 17.199297,
+        "med": 171.7258745,
+        "max": 892.870543,
+        "p(90)": 398.6412844
+      },
+      "thresholds": {
+        "p(95)<500": {
+          "ok": false
+        },
+        "p(99)<1000": {
+          "ok": true
+        }
+      }
+    },
+    "vus": {
+      "type": "gauge",
+      "contains": "default",
+      "values": {
+        "value": 20,
+        "min": 0,
+        "max": 20
+      }
+    },
+    "http_req_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "min": 2.098,
+        "med": 61.0675015,
+        "max": 892.870543,
+        "p(90)": 298.2966685,
+        "p(95)": 394.843067,
+        "p(99)": 668.5346919999997,
+        "avg": 120.62894329379563
+      }
+    },
+    "data_received": {
+      "type": "counter",
+      "contains": "data",
+      "values": {
+        "rate": 11246.183014445412,
+        "count": 763351
+      }
+    },
+    "http_req_failed{scenario:hotspot}": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 500
+      },
+      "thresholds": {
+        "rate<0.01": {
+          "ok": true
+        }
+      }
+    },
+    "iterations": {
+      "contains": "default",
+      "values": {
+        "count": 1080,
+        "rate": 15.91126186459577
+      },
+      "type": "counter"
+    },
+    "checks{scenario:hotspot}": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "rate": 1,
+        "passes": 500,
+        "fails": 0
+      },
+      "thresholds": {
+        "rate==1.0": {
+          "ok": true
+        }
+      }
+    },
+    "http_req_blocked": {
+      "values": {
+        "avg": 0.09189798175182486,
+        "min": 0.0016,
+        "med": 0.0057,
+        "max": 5.7886,
+        "p(90)": 0.02085,
+        "p(95)": 0.19044999999999998,
+        "p(99)": 2.834593999999998
+      },
+      "type": "trend",
+      "contains": "time"
+    },
+    "hotspot_withdrawals_rejected_for_funds": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 200,
+        "rate": 2.946529974925143
+      }
+    },
+    "http_req_failed": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "fails": 1096,
+        "rate": 0,
+        "passes": 0
+      }
+    },
+    "data_sent": {
+      "type": "counter",
+      "contains": "data",
+      "values": {
+        "count": 171104,
+        "rate": 2520.815324147958
+      }
+    },
+    "checks{phase:verification}": {
+      "values": {
+        "rate": 1,
+        "passes": 3,
+        "fails": 0
+      },
+      "thresholds": {
+        "rate==1.0": {
+          "ok": true
+        }
+      },
+      "type": "rate",
+      "contains": "default"
+    },
+    "http_req_sending": {
+      "values": {
+        "avg": 0.13753859306569366,
+        "min": 0.004,
+        "med": 0.0227,
+        "max": 9.205399,
+        "p(90)": 0.25065000000000004,
+        "p(95)": 0.665725,
+        "p(99)": 1.6314099999999965
+      },
+      "type": "trend",
+      "contains": "time"
+    },
+    "http_reqs{scenario:hotspot}": {
+      "values": {
+        "count": 500,
+        "rate": 7.366324937312856
+      },
+      "thresholds": {
+        "count>0": {
+          "ok": true
+        }
+      },
+      "type": "counter",
+      "contains": "default"
+    },
+    "http_req_tls_handshaking": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(95)": 0,
+        "p(99)": 0,
+        "avg": 0,
+        "min": 0,
+        "med": 0,
+        "max": 0,
+        "p(90)": 0
+      }
+    },
+    "http_req_receiving": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(95)": 0.901,
+        "p(99)": 3.5505508999999806,
+        "avg": 0.42629449999999997,
+        "min": 0.0095,
+        "med": 0.1552,
+        "max": 52.006392,
+        "p(90)": 0.5463
+      }
+    }
+  },
+  "setup_data": {
+    "hotAccount": {
+      "accountNumber": "7786856953",
+      "customerId": "74099801-8a28-4aa9-bc56-76b58a1b71d5"
+    },
+    "warmupAccounts": [
+      {
+        "accountNumber": "4893621009",
+        "customerId": "964a3f9e-d28c-47ed-a677-f13f8b8b5ebe"
+      },
+      {
+        "accountNumber": "6422917481",
+        "customerId": "4fd0f426-c751-4d5d-8fc5-e24d69f5560b"
+      },
+      {
+        "accountNumber": "3516560326",
+        "customerId": "006b7f2f-c426-4b84-8c72-f5d43a5b7094"
+      },
+      {
+        "accountNumber": "3446621011",
+        "customerId": "87d6a22f-6072-4ea3-bddb-0796e71f6902"
+      },
+      {
+        "customerId": "5e0ae995-257f-436a-bada-f9c2bcd5adbe",
+        "accountNumber": "9433495380"
+      }
+    ]
+  },
+  "root_group": {
+    "name": "",
+    "path": "",
+    "id": "d41d8cd98f00b204e9800998ecf8427e",
+    "groups": [
+      {
+        "name": "teardown",
+        "path": "::teardown",
+        "id": "a8a9942382e8ffe2e56ef29e664b8229",
+        "groups": [],
+        "checks": [
+          {
+            "name": "final balance equals initial minus applied withdrawals",
+            "path": "::teardown::final balance equals initial minus applied withdrawals",
+            "id": "d230824a9fd939e296ed709f0e2405ca",
+            "passes": 1,
+            "fails": 0
+          },
+          {
+            "passes": 1,
+            "fails": 0,
+            "name": "balance never goes negative",
+            "path": "::teardown::balance never goes negative",
+            "id": "e7025a9a8a1d369f4f3b33bc32faca71"
+          },
+          {
+            "name": "every affordable withdrawal was applied",
+            "path": "::teardown::every affordable withdrawal was applied",
+            "id": "4da78779190c2e569f2ea8d9934ad496",
+            "passes": 1,
+            "fails": 0
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "name": "balance is readable",
+        "path": "::balance is readable",
+        "id": "4f725d7b7d1398f3ac5c03057cee3b86",
+        "passes": 289,
+        "fails": 0
+      },
+      {
+        "name": "report is generated",
+        "path": "::report is generated",
+        "id": "d16bef0eb715c08c9d4955dca6c3a11d",
+        "passes": 60,
+        "fails": 0
+      },
+      {
+        "name": "movement is registered",
+        "path": "::movement is registered",
+        "id": "44a30e5c77a49aa5692186f933adbb79",
+        "passes": 116,
+        "fails": 0
+      },
+      {
+        "passes": 115,
+        "fails": 0,
+        "name": "history is readable",
+        "path": "::history is readable",
+        "id": "34575ded0b6ecd408b3ed9afe9d1f480"
+      },
+      {
+        "passes": 500,
+        "fails": 0,
+        "name": "withdrawal is applied or rejected for funds",
+        "path": "::withdrawal is applied or rejected for funds",
+        "id": "829a4857966de3e72b10afc2cfddd4d8"
+      }
+    ]
+  },
+  "options": {
+    "summaryTrendStats": [
+      "avg",
+      "min",
+      "med",
+      "max",
+      "p(90)",
+      "p(95)",
+      "p(99)"
+    ],
+    "summaryTimeUnit": "",
+    "noColor": false
+  },
+  "state": {
+    "isStdOutTTY": true,
+    "isStdErrTTY": true,
+    "testRunDurationMs": 67876.451861
+  }
+}

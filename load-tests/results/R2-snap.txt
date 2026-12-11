@@ -1,0 +1,28 @@
+### before-realistic 2026-12-10T16:18:33-05:00
+host loadavg 0.87 2.05 2.18
+customer-service nr_periods 2198 nr_throttled 916 throttled_usec 100610816 
+account-service nr_periods 2634 nr_throttled 1078 throttled_usec 115482787 
+hikaricp_connections_acquire_seconds_count{application="account-service",pool="HikariPool-1"} 26
+hikaricp_connections_acquire_seconds_sum{application="account-service",pool="HikariPool-1"} 0.124427596
+hikaricp_connections_timeout_total{application="account-service",pool="HikariPool-1"} 0.0
+### after-realistic 2026-12-10T16:23:50-05:00
+host loadavg 2.70 2.32 2.25
+customer-service nr_periods 4037 nr_throttled 980 throttled_usec 102610408 
+account-service nr_periods 5737 nr_throttled 1189 throttled_usec 121110782 
+hikaricp_connections_acquire_seconds_count{application="account-service",pool="HikariPool-1"} 5099
+hikaricp_connections_acquire_seconds_sum{application="account-service",pool="HikariPool-1"} 5.857136789
+hikaricp_connections_timeout_total{application="account-service",pool="HikariPool-1"} 0.0
+### after-hotspot 2026-12-10T16:24:59-05:00
+host loadavg 1.97 2.17 2.20
+customer-service nr_periods 4405 nr_throttled 983 throttled_usec 102621816 
+account-service nr_periods 6292 nr_throttled 1232 throttled_usec 123310860 
+hikaricp_connections_acquire_seconds_count{application="account-service",pool="HikariPool-1"} 6215
+hikaricp_connections_acquire_seconds_sum{application="account-service",pool="HikariPool-1"} 47.212109206
+hikaricp_connections_timeout_total{application="account-service",pool="HikariPool-1"} 0.0
+### after-stress 2026-12-10T16:30:10-05:00
+host loadavg 3.33 2.69 2.40
+customer-service nr_periods 6078 nr_throttled 1033 throttled_usec 104220426 
+account-service nr_periods 9271 nr_throttled 1380 throttled_usec 131764997 
+hikaricp_connections_acquire_seconds_count{application="account-service",pool="HikariPool-1"} 31404
+hikaricp_connections_acquire_seconds_sum{application="account-service",pool="HikariPool-1"} 127.426251726
+hikaricp_connections_timeout_total{application="account-service",pool="HikariPool-1"} 0.0

@@ -1,0 +1,28 @@
+### before-realistic 2026-12-10T16:42:38-05:00
+host loadavg 1.35 2.12 2.23
+customer-service nr_periods 1341 nr_throttled 744 throttled_usec 81184991 
+account-service nr_periods 1530 nr_throttled 844 throttled_usec 94030141 
+hikaricp_connections_acquire_seconds_count{application="account-service",pool="HikariPool-1"} 14
+hikaricp_connections_acquire_seconds_sum{application="account-service",pool="HikariPool-1"} 0.106538698
+hikaricp_connections_timeout_total{application="account-service",pool="HikariPool-1"} 0.0
+### after-realistic 2026-12-10T16:47:58-05:00
+host loadavg 2.57 2.13 2.17
+customer-service nr_periods 3179 nr_throttled 845 throttled_usec 86164025 
+account-service nr_periods 4637 nr_throttled 1014 throttled_usec 103051154 
+hikaricp_connections_acquire_seconds_count{application="account-service",pool="HikariPool-1"} 5018
+hikaricp_connections_acquire_seconds_sum{application="account-service",pool="HikariPool-1"} 12.25120961
+hikaricp_connections_timeout_total{application="account-service",pool="HikariPool-1"} 0.0
+### after-hotspot 2026-12-10T16:49:09-05:00
+host loadavg 2.51 2.15 2.17
+customer-service nr_periods 3576 nr_throttled 849 throttled_usec 86260179 
+account-service nr_periods 5223 nr_throttled 1080 throttled_usec 109488640 
+hikaricp_connections_acquire_seconds_count{application="account-service",pool="HikariPool-1"} 6124
+hikaricp_connections_acquire_seconds_sum{application="account-service",pool="HikariPool-1"} 111.991294215
+hikaricp_connections_timeout_total{application="account-service",pool="HikariPool-1"} 0.0
+### after-stress 2026-12-10T16:54:18-05:00
+host loadavg 4.78 3.27 2.61
+customer-service nr_periods 5258 nr_throttled 914 throttled_usec 88680201 
+account-service nr_periods 8255 nr_throttled 1366 throttled_usec 133991208 
+hikaricp_connections_acquire_seconds_count{application="account-service",pool="HikariPool-1"} 30552
+hikaricp_connections_acquire_seconds_sum{application="account-service",pool="HikariPool-1"} 1095.393023963
+hikaricp_connections_timeout_total{application="account-service",pool="HikariPool-1"} 0.0

@@ -1,0 +1,1111 @@
+{
+  "state": {
+    "isStdOutTTY": true,
+    "isStdErrTTY": true,
+    "testRunDurationMs": 310936.070413
+  },
+  "metrics": {
+    "iteration_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(99)": 2363.344979059999,
+        "avg": 319.1430655101711,
+        "min": 2.1148,
+        "med": 45.139597,
+        "max": 5196.982203,
+        "p(90)": 1020.6616756,
+        "p(95)": 1475.8612002999996
+      }
+    },
+    "http_req_failed{scenario:stress,load:50}": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 1974
+      },
+      "thresholds": {
+        "rate<0.01": {
+          "ok": true
+        }
+      }
+    },
+    "http_req_duration{scenario:stress,load:200}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "max": 5196.246503,
+        "p(90)": 1771.578121,
+        "p(95)": 2243.8922362499998,
+        "p(99)": 3354.44415275,
+        "avg": 788.4241707045035,
+        "min": 2.8237,
+        "med": 659.041714
+      },
+      "thresholds": {
+        "p(95)<500": {
+          "ok": false
+        },
+        "p(99)<1000": {
+          "ok": false
+        }
+      }
+    },
+    "iterations": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 22759,
+        "rate": 73.19511039607087
+      }
+    },
+    "http_req_duration{scenario:stress,load:75}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "max": 281.530684,
+        "p(90)": 40.0088358,
+        "p(95)": 63.82645399999996,
+        "p(99)": 121.99108763999976,
+        "avg": 17.52137441999997,
+        "min": 2.443899,
+        "med": 9.214497999999999
+      },
+      "thresholds": {
+        "p(95)<500": {
+          "ok": true
+        },
+        "p(99)<1000": {
+          "ok": true
+        }
+      }
+    },
+    "dropped_iterations": {
+      "values": {
+        "count": 2419,
+        "rate": 7.779734261087721
+      },
+      "type": "counter",
+      "contains": "default"
+    },
+    "http_req_duration{scenario:stress,load:25}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 52.88870024397581,
+        "min": 3.000698,
+        "med": 11.525296,
+        "max": 2093.198502,
+        "p(90)": 39.4819775,
+        "p(95)": 301.19977725,
+        "p(99)": 955.5223832499973
+      },
+      "thresholds": {
+        "p(99)<1000": {
+          "ok": true
+        },
+        "p(95)<500": {
+          "ok": true
+        }
+      }
+    },
+    "http_req_waiting": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 262.598894322269,
+        "min": 1.6646,
+        "med": 26.042097,
+        "max": 5196.098603,
+        "p(90)": 888.774922,
+        "p(95)": 1465.2110841,
+        "p(99)": 2358.4122009999987
+      }
+    },
+    "http_req_failed{scenario:stress,load:25}": {
+      "values": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 996
+      },
+      "thresholds": {
+        "rate<0.01": {
+          "ok": true
+        }
+      },
+      "type": "rate",
+      "contains": "default"
+    },
+    "http_req_failed": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "fails": 22959,
+        "rate": 0,
+        "passes": 0
+      }
+    },
+    "http_req_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "max": 5196.246503,
+        "p(90)": 891.6596648000004,
+        "p(95)": 1469.0761624,
+        "p(99)": 2361.2117521999994,
+        "avg": 264.3128809081838,
+        "min": 1.8729,
+        "med": 26.801985
+      }
+    },
+    "data_sent": {
+      "type": "counter",
+      "contains": "data",
+      "values": {
+        "count": 2944694,
+        "rate": 9470.416205134125
+      }
+    },
+    "http_req_duration{expected_response:true}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 264.3128809081838,
+        "min": 1.8729,
+        "med": 26.801985,
+        "max": 5196.246503,
+        "p(90)": 891.6596648000004,
+        "p(95)": 1469.0761624,
+        "p(99)": 2361.2117521999994
+      }
+    },
+    "checks": {
+      "values": {
+        "fails": 0,
+        "rate": 1,
+        "passes": 22759
+      },
+      "type": "rate",
+      "contains": "default"
+    },
+    "http_req_failed{scenario:stress,load:200}": {
+      "values": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 5726
+      },
+      "thresholds": {
+        "rate<0.01": {
+          "ok": true
+        }
+      },
+      "type": "rate",
+      "contains": "default"
+    },
+    "http_req_duration{scenario:stress,load:50}": {
+      "values": {
+        "med": 9.211954,
+        "max": 466.507578,
+        "p(90)": 29.469343500000004,
+        "p(95)": 53.40337449999998,
+        "p(99)": 153.924874,
+        "avg": 17.276540915906796,
+        "min": 2.8187
+      },
+      "thresholds": {
+        "p(95)<500": {
+          "ok": true
+        },
+        "p(99)<1000": {
+          "ok": true
+        }
+      },
+      "type": "trend",
+      "contains": "time"
+    },
+    "http_req_failed{scenario:stress,load:75}": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 3000
+      },
+      "thresholds": {
+        "rate<0.01": {
+          "ok": true
+        }
+      }
+    },
+    "data_received": {
+      "type": "counter",
+      "contains": "data",
+      "values": {
+        "rate": 119016.81574236807,
+        "count": 37006621
+      }
+    },
+    "http_req_duration{scenario:stress,load:150}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(95)": 806.8649885499997,
+        "p(99)": 1212.0877016000002,
+        "avg": 222.97175047008938,
+        "min": 1.8729,
+        "med": 113.17043699999999,
+        "max": 2270.931971,
+        "p(90)": 600.832324
+      },
+      "thresholds": {
+        "p(99)<1000": {
+          "ok": false
+        },
+        "p(95)<500": {
+          "ok": false
+        }
+      }
+    },
+    "http_req_failed{scenario:stress,load:150}": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "passes": 0,
+        "fails": 5884,
+        "rate": 0
+      },
+      "thresholds": {
+        "rate<0.01": {
+          "ok": true
+        }
+      }
+    },
+    "http_req_duration{scenario:stress}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "max": 5196.246503,
+        "p(90)": 920.0223480000004,
+        "p(95)": 1495.9704956999997,
+        "p(99)": 2393.215539440001,
+        "avg": 279.427574495713,
+        "min": 1.8729,
+        "med": 32.25677
+      },
+      "thresholds": {
+        "p(95)<500": {
+          "ok": false
+        },
+        "p(99)<1000": {
+          "ok": false
+        }
+      }
+    },
+    "http_req_receiving": {
+      "contains": "time",
+      "values": {
+        "min": 0.0094,
+        "med": 0.2021,
+        "max": 243.968044,
+        "p(90)": 1.1193592000000003,
+        "p(95)": 3.141808899999991,
+        "p(99)": 59.30435499999859,
+        "avg": 1.4965812549327082
+      },
+      "type": "trend"
+    },
+    "vus": {
+      "type": "gauge",
+      "contains": "default",
+      "values": {
+        "value": 11,
+        "min": 0,
+        "max": 120
+      }
+    },
+    "http_req_failed{scenario:stress}": {
+      "thresholds": {
+        "rate<0.01": {
+          "ok": true
+        }
+      },
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 21579
+      }
+    },
+    "http_req_failed{scenario:stress,load:100}": {
+      "values": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 3999
+      },
+      "thresholds": {
+        "rate<0.01": {
+          "ok": true
+        }
+      },
+      "type": "rate",
+      "contains": "default"
+    },
+    "http_req_connecting": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "med": 0,
+        "max": 24.779024,
+        "p(90)": 0,
+        "p(95)": 0,
+        "p(99)": 1.1124734199999917,
+        "avg": 0.04049845833877784,
+        "min": 0
+      }
+    },
+    "http_reqs{scenario:stress}": {
+      "values": {
+        "count": 21579,
+        "rate": 69.40011807358906
+      },
+      "thresholds": {
+        "count>0": {
+          "ok": true
+        }
+      },
+      "type": "counter",
+      "contains": "default"
+    },
+    "http_req_sending": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "max": 149.421957,
+        "p(90)": 0.3940992,
+        "p(95)": 0.5435,
+        "p(99)": 1.5478834199999734,
+        "avg": 0.21740533098131262,
+        "min": 0.0045,
+        "med": 0.0757
+      }
+    },
+    "http_req_tls_handshaking": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(95)": 0,
+        "p(99)": 0,
+        "avg": 0,
+        "min": 0,
+        "med": 0,
+        "max": 0,
+        "p(90)": 0
+      }
+    },
+    "http_req_blocked": {
+      "values": {
+        "max": 123.907929,
+        "p(90)": 0.0206,
+        "p(95)": 0.0546,
+        "p(99)": 1.7176274199999766,
+        "avg": 0.0798632162986198,
+        "min": 0.0017,
+        "med": 0.0108
+      },
+      "type": "trend",
+      "contains": "time"
+    },
+    "http_req_duration{scenario:stress,load:100}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 15.988969330332555,
+        "min": 2.158799,
+        "med": 8.426396,
+        "max": 277.850648,
+        "p(90)": 30.6495326,
+        "p(95)": 58.30196879999999,
+        "p(99)": 129.84111897999995
+      },
+      "thresholds": {
+        "p(95)<500": {
+          "ok": true
+        },
+        "p(99)<1000": {
+          "ok": true
+        }
+      }
+    },
+    "http_reqs": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 22959,
+        "rate": 73.83832943377965
+      }
+    },
+    "vus_max": {
+      "type": "gauge",
+      "contains": "default",
+      "values": {
+        "value": 140,
+        "min": 40,
+        "max": 140
+      }
+    }
+  },
+  "setup_data": [
+    {
+      "accountNumber": "4276301065",
+      "customerId": "557cb2af-8272-4004-948b-daa3890bad4a"
+    },
+    {
+      "accountNumber": "7731078350",
+      "customerId": "557cb2af-8272-4004-948b-daa3890bad4a"
+    },
+    {
+      "accountNumber": "4260777575",
+      "customerId": "557cb2af-8272-4004-948b-daa3890bad4a"
+    },
+    {
+      "accountNumber": "7599346295",
+      "customerId": "1b8f5eb6-25c1-4d52-8583-631430052d21"
+    },
+    {
+      "accountNumber": "2753626909",
+      "customerId": "1b8f5eb6-25c1-4d52-8583-631430052d21"
+    },
+    {
+      "accountNumber": "4928563239",
+      "customerId": "1b8f5eb6-25c1-4d52-8583-631430052d21"
+    },
+    {
+      "accountNumber": "5919527954",
+      "customerId": "e4536303-e475-40ca-a30d-674ae63f7e19"
+    },
+    {
+      "accountNumber": "8566754433",
+      "customerId": "e4536303-e475-40ca-a30d-674ae63f7e19"
+    },
+    {
+      "customerId": "e4536303-e475-40ca-a30d-674ae63f7e19",
+      "accountNumber": "1929910887"
+    },
+    {
+      "accountNumber": "7734402633",
+      "customerId": "20d47478-8bf1-4505-adcf-ba52f09e5a6e"
+    },
+    {
+      "accountNumber": "8634054113",
+      "customerId": "20d47478-8bf1-4505-adcf-ba52f09e5a6e"
+    },
+    {
+      "accountNumber": "7182256173",
+      "customerId": "20d47478-8bf1-4505-adcf-ba52f09e5a6e"
+    },
+    {
+      "customerId": "6fcbfaa8-dd38-4998-babe-b9570aa5a5d2",
+      "accountNumber": "6331793287"
+    },
+    {
+      "accountNumber": "9020506689",
+      "customerId": "6fcbfaa8-dd38-4998-babe-b9570aa5a5d2"
+    },
+    {
+      "accountNumber": "2733704938",
+      "customerId": "6fcbfaa8-dd38-4998-babe-b9570aa5a5d2"
+    },
+    {
+      "accountNumber": "9918127722",
+      "customerId": "2a03fcb5-a6fe-4d23-ad31-dd1f272a5a46"
+    },
+    {
+      "accountNumber": "4907438439",
+      "customerId": "2a03fcb5-a6fe-4d23-ad31-dd1f272a5a46"
+    },
+    {
+      "accountNumber": "5232113088",
+      "customerId": "2a03fcb5-a6fe-4d23-ad31-dd1f272a5a46"
+    },
+    {
+      "accountNumber": "9809830425",
+      "customerId": "91fda1fd-5fe1-4295-a2ec-5de150241f71"
+    },
+    {
+      "customerId": "91fda1fd-5fe1-4295-a2ec-5de150241f71",
+      "accountNumber": "4536711246"
+    },
+    {
+      "accountNumber": "2970184478",
+      "customerId": "91fda1fd-5fe1-4295-a2ec-5de150241f71"
+    },
+    {
+      "accountNumber": "6637009580",
+      "customerId": "90b42733-3471-4f47-a65b-b2af796d9440"
+    },
+    {
+      "accountNumber": "3438069595",
+      "customerId": "90b42733-3471-4f47-a65b-b2af796d9440"
+    },
+    {
+      "accountNumber": "7496936583",
+      "customerId": "90b42733-3471-4f47-a65b-b2af796d9440"
+    },
+    {
+      "accountNumber": "2300545415",
+      "customerId": "f57cf361-ed0e-4c64-8540-c233c517e50e"
+    },
+    {
+      "customerId": "f57cf361-ed0e-4c64-8540-c233c517e50e",
+      "accountNumber": "7924713404"
+    },
+    {
+      "accountNumber": "5126020441",
+      "customerId": "f57cf361-ed0e-4c64-8540-c233c517e50e"
+    },
+    {
+      "accountNumber": "9724445580",
+      "customerId": "79ef4328-a23b-4e32-8aee-738c1e1d3962"
+    },
+    {
+      "accountNumber": "8007927385",
+      "customerId": "79ef4328-a23b-4e32-8aee-738c1e1d3962"
+    },
+    {
+      "accountNumber": "1712695273",
+      "customerId": "79ef4328-a23b-4e32-8aee-738c1e1d3962"
+    },
+    {
+      "accountNumber": "3062839096",
+      "customerId": "d42e606a-13ca-478b-923a-33739e86e81c"
+    },
+    {
+      "accountNumber": "7555611791",
+      "customerId": "d42e606a-13ca-478b-923a-33739e86e81c"
+    },
+    {
+      "accountNumber": "6840315321",
+      "customerId": "d42e606a-13ca-478b-923a-33739e86e81c"
+    },
+    {
+      "accountNumber": "8667407628",
+      "customerId": "abdd7aac-2b46-42a1-8e99-815ea02de76f"
+    },
+    {
+      "accountNumber": "7161315947",
+      "customerId": "abdd7aac-2b46-42a1-8e99-815ea02de76f"
+    },
+    {
+      "accountNumber": "8311849555",
+      "customerId": "abdd7aac-2b46-42a1-8e99-815ea02de76f"
+    },
+    {
+      "accountNumber": "6861719678",
+      "customerId": "b70d64c2-717c-4308-add1-3ca7fa9f8c88"
+    },
+    {
+      "accountNumber": "4085339344",
+      "customerId": "b70d64c2-717c-4308-add1-3ca7fa9f8c88"
+    },
+    {
+      "accountNumber": "2528023247",
+      "customerId": "b70d64c2-717c-4308-add1-3ca7fa9f8c88"
+    },
+    {
+      "accountNumber": "4431700968",
+      "customerId": "b631e868-943d-43e4-88b6-7fbae3594189"
+    },
+    {
+      "customerId": "b631e868-943d-43e4-88b6-7fbae3594189",
+      "accountNumber": "9728415055"
+    },
+    {
+      "accountNumber": "8807093534",
+      "customerId": "b631e868-943d-43e4-88b6-7fbae3594189"
+    },
+    {
+      "accountNumber": "4541404581",
+      "customerId": "483da039-625d-4137-8f2a-ffc82d6abdce"
+    },
+    {
+      "accountNumber": "2432776913",
+      "customerId": "483da039-625d-4137-8f2a-ffc82d6abdce"
+    },
+    {
+      "accountNumber": "4898991629",
+      "customerId": "483da039-625d-4137-8f2a-ffc82d6abdce"
+    },
+    {
+      "accountNumber": "6011659338",
+      "customerId": "cda047b9-8865-44c0-845b-d446de3188aa"
+    },
+    {
+      "accountNumber": "7058168408",
+      "customerId": "cda047b9-8865-44c0-845b-d446de3188aa"
+    },
+    {
+      "customerId": "cda047b9-8865-44c0-845b-d446de3188aa",
+      "accountNumber": "2834927416"
+    },
+    {
+      "accountNumber": "3985294677",
+      "customerId": "2816e27b-058e-49d7-b665-649862cc031e"
+    },
+    {
+      "accountNumber": "6815760045",
+      "customerId": "2816e27b-058e-49d7-b665-649862cc031e"
+    },
+    {
+      "accountNumber": "7715583786",
+      "customerId": "2816e27b-058e-49d7-b665-649862cc031e"
+    },
+    {
+      "customerId": "1ad7f01c-2009-49ac-8b32-1e564e0986a1",
+      "accountNumber": "6061324504"
+    },
+    {
+      "accountNumber": "2688965638",
+      "customerId": "1ad7f01c-2009-49ac-8b32-1e564e0986a1"
+    },
+    {
+      "accountNumber": "9201802012",
+      "customerId": "1ad7f01c-2009-49ac-8b32-1e564e0986a1"
+    },
+    {
+      "accountNumber": "4479131258",
+      "customerId": "7de6e11c-d3e2-4cd8-ad3e-9bcb9b890398"
+    },
+    {
+      "accountNumber": "5988834678",
+      "customerId": "7de6e11c-d3e2-4cd8-ad3e-9bcb9b890398"
+    },
+    {
+      "accountNumber": "7524015460",
+      "customerId": "7de6e11c-d3e2-4cd8-ad3e-9bcb9b890398"
+    },
+    {
+      "accountNumber": "4574492031",
+      "customerId": "3f812b47-3f7e-439e-b7cc-abc050a5c3c6"
+    },
+    {
+      "accountNumber": "3615149278",
+      "customerId": "3f812b47-3f7e-439e-b7cc-abc050a5c3c6"
+    },
+    {
+      "accountNumber": "4106819226",
+      "customerId": "3f812b47-3f7e-439e-b7cc-abc050a5c3c6"
+    },
+    {
+      "accountNumber": "4829557834",
+      "customerId": "d511a8ed-3780-4228-8baa-c3ae7040d45c"
+    },
+    {
+      "accountNumber": "3698227098",
+      "customerId": "d511a8ed-3780-4228-8baa-c3ae7040d45c"
+    },
+    {
+      "accountNumber": "2445662266",
+      "customerId": "d511a8ed-3780-4228-8baa-c3ae7040d45c"
+    },
+    {
+      "accountNumber": "6233347569",
+      "customerId": "4776a5ed-62ef-4cf1-985a-39b599c40c0f"
+    },
+    {
+      "accountNumber": "6120371515",
+      "customerId": "4776a5ed-62ef-4cf1-985a-39b599c40c0f"
+    },
+    {
+      "accountNumber": "7068427516",
+      "customerId": "4776a5ed-62ef-4cf1-985a-39b599c40c0f"
+    },
+    {
+      "accountNumber": "2937661201",
+      "customerId": "a342ee60-7a8c-45a9-ac00-b0ef42ff99e0"
+    },
+    {
+      "accountNumber": "9217782271",
+      "customerId": "a342ee60-7a8c-45a9-ac00-b0ef42ff99e0"
+    },
+    {
+      "customerId": "a342ee60-7a8c-45a9-ac00-b0ef42ff99e0",
+      "accountNumber": "8202240086"
+    },
+    {
+      "accountNumber": "4354428188",
+      "customerId": "89bb77db-f0e6-4ad8-be2c-eef584e1e9a8"
+    },
+    {
+      "accountNumber": "9325076630",
+      "customerId": "89bb77db-f0e6-4ad8-be2c-eef584e1e9a8"
+    },
+    {
+      "accountNumber": "4198001610",
+      "customerId": "89bb77db-f0e6-4ad8-be2c-eef584e1e9a8"
+    },
+    {
+      "accountNumber": "9552284293",
+      "customerId": "95679de0-1b31-4905-a01d-456e0f3b6b61"
+    },
+    {
+      "accountNumber": "5080345070",
+      "customerId": "95679de0-1b31-4905-a01d-456e0f3b6b61"
+    },
+    {
+      "accountNumber": "6598513191",
+      "customerId": "95679de0-1b31-4905-a01d-456e0f3b6b61"
+    },
+    {
+      "customerId": "90965ef0-f8ec-42f8-8ae2-94934f9f0694",
+      "accountNumber": "8866913196"
+    },
+    {
+      "customerId": "90965ef0-f8ec-42f8-8ae2-94934f9f0694",
+      "accountNumber": "5893538150"
+    },
+    {
+      "accountNumber": "8995154007",
+      "customerId": "90965ef0-f8ec-42f8-8ae2-94934f9f0694"
+    },
+    {
+      "accountNumber": "9970040215",
+      "customerId": "6bc79f3a-dd44-467b-a329-9455387de1a9"
+    },
+    {
+      "accountNumber": "5982013328",
+      "customerId": "6bc79f3a-dd44-467b-a329-9455387de1a9"
+    },
+    {
+      "accountNumber": "3190547000",
+      "customerId": "6bc79f3a-dd44-467b-a329-9455387de1a9"
+    },
+    {
+      "accountNumber": "1308847704",
+      "customerId": "568cc301-03b2-4a60-adcb-47d1df5acf71"
+    },
+    {
+      "accountNumber": "1684569078",
+      "customerId": "568cc301-03b2-4a60-adcb-47d1df5acf71"
+    },
+    {
+      "accountNumber": "6756119865",
+      "customerId": "568cc301-03b2-4a60-adcb-47d1df5acf71"
+    },
+    {
+      "accountNumber": "1640067633",
+      "customerId": "f7c613cc-12c9-4c70-9ced-465cc622ae71"
+    },
+    {
+      "accountNumber": "2957120842",
+      "customerId": "f7c613cc-12c9-4c70-9ced-465cc622ae71"
+    },
+    {
+      "accountNumber": "7507510422",
+      "customerId": "f7c613cc-12c9-4c70-9ced-465cc622ae71"
+    },
+    {
+      "accountNumber": "9383270539",
+      "customerId": "fc98fc58-4188-45ba-b5f3-d2916b0d4a00"
+    },
+    {
+      "accountNumber": "3797178037",
+      "customerId": "fc98fc58-4188-45ba-b5f3-d2916b0d4a00"
+    },
+    {
+      "accountNumber": "8819831744",
+      "customerId": "fc98fc58-4188-45ba-b5f3-d2916b0d4a00"
+    },
+    {
+      "accountNumber": "6361507743",
+      "customerId": "64095152-577f-47c4-ada9-a5a88dadff00"
+    },
+    {
+      "accountNumber": "8525226026",
+      "customerId": "64095152-577f-47c4-ada9-a5a88dadff00"
+    },
+    {
+      "accountNumber": "2778860112",
+      "customerId": "64095152-577f-47c4-ada9-a5a88dadff00"
+    },
+    {
+      "accountNumber": "5477358437",
+      "customerId": "d061cf53-2b0d-4c0d-949f-4ac99d9f75d9"
+    },
+    {
+      "accountNumber": "9427835308",
+      "customerId": "d061cf53-2b0d-4c0d-949f-4ac99d9f75d9"
+    },
+    {
+      "accountNumber": "4022259081",
+      "customerId": "d061cf53-2b0d-4c0d-949f-4ac99d9f75d9"
+    },
+    {
+      "accountNumber": "3714809015",
+      "customerId": "d6409668-e756-45bb-ab45-4d618d19d7b7"
+    },
+    {
+      "customerId": "d6409668-e756-45bb-ab45-4d618d19d7b7",
+      "accountNumber": "3699903484"
+    },
+    {
+      "accountNumber": "2744533264",
+      "customerId": "d6409668-e756-45bb-ab45-4d618d19d7b7"
+    },
+    {
+      "customerId": "07619085-dbd5-4fb3-bd6a-8e5083a21711",
+      "accountNumber": "5222700627"
+    },
+    {
+      "accountNumber": "4735049318",
+      "customerId": "07619085-dbd5-4fb3-bd6a-8e5083a21711"
+    },
+    {
+      "accountNumber": "9121643404",
+      "customerId": "07619085-dbd5-4fb3-bd6a-8e5083a21711"
+    },
+    {
+      "accountNumber": "8011301377",
+      "customerId": "296f63f7-d343-4e29-a2e4-a24ff5a4b38d"
+    },
+    {
+      "accountNumber": "3369484872",
+      "customerId": "296f63f7-d343-4e29-a2e4-a24ff5a4b38d"
+    },
+    {
+      "accountNumber": "4384908543",
+      "customerId": "296f63f7-d343-4e29-a2e4-a24ff5a4b38d"
+    },
+    {
+      "accountNumber": "8070609751",
+      "customerId": "005cfa4b-406c-409b-9e33-4e31baa3f633"
+    },
+    {
+      "customerId": "005cfa4b-406c-409b-9e33-4e31baa3f633",
+      "accountNumber": "4804211729"
+    },
+    {
+      "accountNumber": "2340699630",
+      "customerId": "005cfa4b-406c-409b-9e33-4e31baa3f633"
+    },
+    {
+      "accountNumber": "4928824145",
+      "customerId": "8ad5c1db-72e2-4ef9-87b6-f8e0bd75b5b6"
+    },
+    {
+      "accountNumber": "3244262050",
+      "customerId": "8ad5c1db-72e2-4ef9-87b6-f8e0bd75b5b6"
+    },
+    {
+      "accountNumber": "6446892891",
+      "customerId": "8ad5c1db-72e2-4ef9-87b6-f8e0bd75b5b6"
+    },
+    {
+      "accountNumber": "4134326763",
+      "customerId": "f3cecbf1-b0b9-4e4b-9a0c-53a4ef8ed99b"
+    },
+    {
+      "accountNumber": "7666462389",
+      "customerId": "f3cecbf1-b0b9-4e4b-9a0c-53a4ef8ed99b"
+    },
+    {
+      "accountNumber": "7392135540",
+      "customerId": "f3cecbf1-b0b9-4e4b-9a0c-53a4ef8ed99b"
+    },
+    {
+      "accountNumber": "5121406718",
+      "customerId": "5d3cf868-e83e-4426-b4c7-bb95b682b29f"
+    },
+    {
+      "accountNumber": "4423046677",
+      "customerId": "5d3cf868-e83e-4426-b4c7-bb95b682b29f"
+    },
+    {
+      "accountNumber": "9102588583",
+      "customerId": "5d3cf868-e83e-4426-b4c7-bb95b682b29f"
+    },
+    {
+      "accountNumber": "2551721855",
+      "customerId": "4f4830a1-8c09-434a-a088-22d4c60d6729"
+    },
+    {
+      "accountNumber": "1920666497",
+      "customerId": "4f4830a1-8c09-434a-a088-22d4c60d6729"
+    },
+    {
+      "accountNumber": "6410047170",
+      "customerId": "4f4830a1-8c09-434a-a088-22d4c60d6729"
+    },
+    {
+      "customerId": "9f64ad1f-3c71-4d37-b37e-fe7cef5f32fb",
+      "accountNumber": "7034703640"
+    },
+    {
+      "accountNumber": "4836252105",
+      "customerId": "9f64ad1f-3c71-4d37-b37e-fe7cef5f32fb"
+    },
+    {
+      "accountNumber": "2211111304",
+      "customerId": "9f64ad1f-3c71-4d37-b37e-fe7cef5f32fb"
+    },
+    {
+      "accountNumber": "7484080433",
+      "customerId": "714b3af6-6d72-43ac-bbcf-293289567362"
+    },
+    {
+      "accountNumber": "4590168526",
+      "customerId": "714b3af6-6d72-43ac-bbcf-293289567362"
+    },
+    {
+      "accountNumber": "5122359240",
+      "customerId": "714b3af6-6d72-43ac-bbcf-293289567362"
+    },
+    {
+      "accountNumber": "1172738993",
+      "customerId": "2155dcd1-c820-4036-bf29-04acca592cc5"
+    },
+    {
+      "accountNumber": "4945937961",
+      "customerId": "2155dcd1-c820-4036-bf29-04acca592cc5"
+    },
+    {
+      "accountNumber": "1861392464",
+      "customerId": "2155dcd1-c820-4036-bf29-04acca592cc5"
+    },
+    {
+      "accountNumber": "7289108837",
+      "customerId": "49040cc4-75f7-4e14-8f01-b6c5fcee0441"
+    },
+    {
+      "accountNumber": "7100558317",
+      "customerId": "49040cc4-75f7-4e14-8f01-b6c5fcee0441"
+    },
+    {
+      "accountNumber": "3891914327",
+      "customerId": "49040cc4-75f7-4e14-8f01-b6c5fcee0441"
+    },
+    {
+      "accountNumber": "4440780555",
+      "customerId": "49e4b609-5023-4218-9676-d70b256144e2"
+    },
+    {
+      "accountNumber": "1707007829",
+      "customerId": "49e4b609-5023-4218-9676-d70b256144e2"
+    },
+    {
+      "accountNumber": "8636411258",
+      "customerId": "49e4b609-5023-4218-9676-d70b256144e2"
+    },
+    {
+      "customerId": "3066838e-3b85-4e89-a861-37c119687e2c",
+      "accountNumber": "5827029611"
+    },
+    {
+      "accountNumber": "8366340752",
+      "customerId": "3066838e-3b85-4e89-a861-37c119687e2c"
+    },
+    {
+      "accountNumber": "4045606692",
+      "customerId": "3066838e-3b85-4e89-a861-37c119687e2c"
+    },
+    {
+      "accountNumber": "4167142324",
+      "customerId": "e7b7591c-1e6f-4822-96f1-51667e1cf0f9"
+    },
+    {
+      "accountNumber": "7778881950",
+      "customerId": "e7b7591c-1e6f-4822-96f1-51667e1cf0f9"
+    },
+    {
+      "accountNumber": "6810610354",
+      "customerId": "e7b7591c-1e6f-4822-96f1-51667e1cf0f9"
+    },
+    {
+      "customerId": "ab6a98eb-15a6-4a6b-9bdc-d32a409d31d5",
+      "accountNumber": "6952121537"
+    },
+    {
+      "accountNumber": "6021138005",
+      "customerId": "ab6a98eb-15a6-4a6b-9bdc-d32a409d31d5"
+    },
+    {
+      "accountNumber": "2248271163",
+      "customerId": "ab6a98eb-15a6-4a6b-9bdc-d32a409d31d5"
+    },
+    {
+      "accountNumber": "3050316896",
+      "customerId": "db00fdcf-005b-4dc3-b29c-363065bc5f2c"
+    },
+    {
+      "accountNumber": "9618554851",
+      "customerId": "db00fdcf-005b-4dc3-b29c-363065bc5f2c"
+    },
+    {
+      "accountNumber": "3006253797",
+      "customerId": "db00fdcf-005b-4dc3-b29c-363065bc5f2c"
+    },
+    {
+      "accountNumber": "9327467632",
+      "customerId": "22a17aaf-d15f-423f-acf4-f4e9aad5816b"
+    },
+    {
+      "accountNumber": "1784366531",
+      "customerId": "22a17aaf-d15f-423f-acf4-f4e9aad5816b"
+    },
+    {
+      "accountNumber": "9120258902",
+      "customerId": "22a17aaf-d15f-423f-acf4-f4e9aad5816b"
+    }
+  ],
+  "root_group": {
+    "checks": [
+      {
+        "name": "balance is readable",
+        "path": "::balance is readable",
+        "id": "4f725d7b7d1398f3ac5c03057cee3b86",
+        "passes": 11479,
+        "fails": 0
+      },
+      {
+        "path": "::movement is registered",
+        "id": "44a30e5c77a49aa5692186f933adbb79",
+        "passes": 4451,
+        "fails": 0,
+        "name": "movement is registered"
+      },
+      {
+        "name": "history is readable",
+        "path": "::history is readable",
+        "id": "34575ded0b6ecd408b3ed9afe9d1f480",
+        "passes": 4558,
+        "fails": 0
+      },
+      {
+        "name": "report is generated",
+        "path": "::report is generated",
+        "id": "d16bef0eb715c08c9d4955dca6c3a11d",
+        "passes": 2271,
+        "fails": 0
+      }
+    ],
+    "name": "",
+    "path": "",
+    "id": "d41d8cd98f00b204e9800998ecf8427e",
+    "groups": []
+  },
+  "options": {
+    "summaryTrendStats": [
+      "avg",
+      "min",
+      "med",
+      "max",
+      "p(90)",
+      "p(95)",
+      "p(99)"
+    ],
+    "summaryTimeUnit": "",
+    "noColor": false
+  }
+}

@@ -1,0 +1,400 @@
+{
+  "root_group": {
+    "path": "",
+    "id": "d41d8cd98f00b204e9800998ecf8427e",
+    "groups": [
+      {
+        "name": "teardown",
+        "path": "::teardown",
+        "id": "a8a9942382e8ffe2e56ef29e664b8229",
+        "groups": [],
+        "checks": [
+          {
+            "fails": 0,
+            "name": "final balance equals initial minus applied withdrawals",
+            "path": "::teardown::final balance equals initial minus applied withdrawals",
+            "id": "d230824a9fd939e296ed709f0e2405ca",
+            "passes": 1
+          },
+          {
+            "path": "::teardown::balance never goes negative",
+            "id": "e7025a9a8a1d369f4f3b33bc32faca71",
+            "passes": 1,
+            "fails": 0,
+            "name": "balance never goes negative"
+          },
+          {
+            "passes": 1,
+            "fails": 0,
+            "name": "every affordable withdrawal was applied",
+            "path": "::teardown::every affordable withdrawal was applied",
+            "id": "4da78779190c2e569f2ea8d9934ad496"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "fails": 0,
+        "name": "balance is readable",
+        "path": "::balance is readable",
+        "id": "4f725d7b7d1398f3ac5c03057cee3b86",
+        "passes": 300
+      },
+      {
+        "id": "34575ded0b6ecd408b3ed9afe9d1f480",
+        "passes": 126,
+        "fails": 0,
+        "name": "history is readable",
+        "path": "::history is readable"
+      },
+      {
+        "name": "report is generated",
+        "path": "::report is generated",
+        "id": "d16bef0eb715c08c9d4955dca6c3a11d",
+        "passes": 45,
+        "fails": 0
+      },
+      {
+        "name": "movement is registered",
+        "path": "::movement is registered",
+        "id": "44a30e5c77a49aa5692186f933adbb79",
+        "passes": 119,
+        "fails": 0
+      },
+      {
+        "name": "withdrawal is applied or rejected for funds",
+        "path": "::withdrawal is applied or rejected for funds",
+        "id": "829a4857966de3e72b10afc2cfddd4d8",
+        "passes": 500,
+        "fails": 0
+      }
+    ],
+    "name": ""
+  },
+  "options": {
+    "summaryTrendStats": [
+      "avg",
+      "min",
+      "med",
+      "max",
+      "p(90)",
+      "p(95)",
+      "p(99)"
+    ],
+    "summaryTimeUnit": "",
+    "noColor": false
+  },
+  "state": {
+    "testRunDurationMs": 65954.853206,
+    "isStdOutTTY": true,
+    "isStdErrTTY": true
+  },
+  "metrics": {
+    "data_sent": {
+      "contains": "data",
+      "values": {
+        "count": 171668,
+        "rate": 2602.810735759217
+      },
+      "type": "counter"
+    },
+    "checks{phase:verification}": {
+      "contains": "default",
+      "values": {
+        "rate": 1,
+        "passes": 3,
+        "fails": 0
+      },
+      "thresholds": {
+        "rate==1.0": {
+          "ok": true
+        }
+      },
+      "type": "rate"
+    },
+    "checks": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "rate": 1,
+        "passes": 1093,
+        "fails": 0
+      }
+    },
+    "iteration_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(99)": 1082.25306265,
+        "avg": 632.6557631935782,
+        "min": 6.841994,
+        "med": 1008.302421,
+        "max": 1143.960076,
+        "p(90)": 1048.4968834000001,
+        "p(95)": 1056.039317
+      }
+    },
+    "http_req_failed{scenario:hotspot}": {
+      "values": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 500
+      },
+      "thresholds": {
+        "rate<0.01": {
+          "ok": true
+        }
+      },
+      "type": "rate",
+      "contains": "default"
+    },
+    "vus": {
+      "contains": "default",
+      "values": {
+        "value": 0,
+        "min": 0,
+        "max": 30
+      },
+      "type": "gauge"
+    },
+    "http_req_tls_handshaking": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(90)": 0,
+        "p(95)": 0,
+        "p(99)": 0,
+        "avg": 0,
+        "min": 0,
+        "med": 0,
+        "max": 0
+      }
+    },
+    "data_received": {
+      "type": "counter",
+      "contains": "data",
+      "values": {
+        "count": 690133,
+        "rate": 10463.718232295569
+      }
+    },
+    "http_req_waiting": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "med": 52.788742,
+        "max": 402.072791,
+        "p(90)": 222.702116,
+        "p(95)": 258.181804,
+        "p(99)": 308.39983435,
+        "avg": 87.91992884629302,
+        "min": 1.838601
+      }
+    },
+    "http_reqs": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 1106,
+        "rate": 16.769046495268157
+      }
+    },
+    "http_req_duration{scenario:hotspot}": {
+      "values": {
+        "p(90)": 266.686191,
+        "p(95)": 294.31255924999994,
+        "p(99)": 320.6055165199998,
+        "avg": 160.9450696080002,
+        "min": 6.645494,
+        "med": 151.92459350000001,
+        "max": 402.202491
+      },
+      "thresholds": {
+        "p(95)<500": {
+          "ok": true
+        },
+        "p(99)<1000": {
+          "ok": true
+        }
+      },
+      "type": "trend",
+      "contains": "time"
+    },
+    "http_req_sending": {
+      "contains": "time",
+      "values": {
+        "min": 0.0029,
+        "med": 0.01895,
+        "max": 16.631401,
+        "p(90)": 0.24094949999999998,
+        "p(95)": 0.58759925,
+        "p(99)": 2.267415000000014,
+        "avg": 0.15215786618444857
+      },
+      "type": "trend"
+    },
+    "iterations": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 1090,
+        "rate": 16.526456310888147
+      }
+    },
+    "hotspot_withdrawals_completed": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 300,
+        "rate": 4.548565957125178
+      }
+    },
+    "checks{scenario:hotspot}": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "rate": 1,
+        "passes": 500,
+        "fails": 0
+      },
+      "thresholds": {
+        "rate==1.0": {
+          "ok": true
+        }
+      }
+    },
+    "http_req_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(99)": 308.6403258,
+        "avg": 88.36432962296573,
+        "min": 1.928401,
+        "med": 53.0517045,
+        "max": 402.202491,
+        "p(90)": 223.23436700000002,
+        "p(95)": 259.413129
+      }
+    },
+    "http_req_duration{expected_response:true}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "min": 1.928401,
+        "med": 53.0517045,
+        "max": 402.202491,
+        "p(90)": 223.23436700000002,
+        "p(95)": 259.413129,
+        "p(99)": 308.6403258,
+        "avg": 88.36432962296573
+      }
+    },
+    "http_reqs{scenario:hotspot}": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 500,
+        "rate": 7.580943261875297
+      },
+      "thresholds": {
+        "count>0": {
+          "ok": true
+        }
+      }
+    },
+    "http_req_blocked": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(90)": 0.019450000000000002,
+        "p(95)": 0.135575,
+        "p(99)": 4.305503000000007,
+        "avg": 0.12190965370705237,
+        "min": 0.0011,
+        "med": 0.0052,
+        "max": 14.688902
+      }
+    },
+    "http_req_receiving": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "min": 0.0083,
+        "med": 0.138,
+        "max": 62.087649,
+        "p(90)": 0.39,
+        "p(95)": 0.562975,
+        "p(99)": 1.2120791,
+        "avg": 0.29224291048824597
+      }
+    },
+    "vus_max": {
+      "type": "gauge",
+      "contains": "default",
+      "values": {
+        "max": 30,
+        "value": 30,
+        "min": 30
+      }
+    },
+    "hotspot_withdrawals_rejected_for_funds": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 200,
+        "rate": 3.032377304750119
+      }
+    },
+    "http_req_failed": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 1106
+      }
+    },
+    "http_req_connecting": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "min": 0,
+        "med": 0,
+        "max": 7.994497,
+        "p(90)": 0,
+        "p(95)": 0,
+        "p(99)": 2.3605850000000084,
+        "avg": 0.07690811392405064
+      }
+    }
+  },
+  "setup_data": {
+    "hotAccount": {
+      "accountNumber": "4416266764",
+      "customerId": "4087d2d4-7032-4feb-bbb6-1a431e8c0617"
+    },
+    "warmupAccounts": [
+      {
+        "accountNumber": "2154700542",
+        "customerId": "0a79e554-f9b7-4565-af10-303407ff1a79"
+      },
+      {
+        "accountNumber": "3470172047",
+        "customerId": "9cdbfdfc-7062-4ee2-b4af-272e60d25fa7"
+      },
+      {
+        "accountNumber": "4111227475",
+        "customerId": "47735a74-69a9-4fe3-bf10-ecd3e7ada7dc"
+      },
+      {
+        "accountNumber": "2952202118",
+        "customerId": "be3641e0-0577-4a26-bae0-98635a9c3ab1"
+      },
+      {
+        "accountNumber": "1168671876",
+        "customerId": "9ba4bafb-5bc5-4132-8839-60c310c39787"
+      }
+    ]
+  }
+}
