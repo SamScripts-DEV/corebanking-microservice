@@ -9,6 +9,9 @@ spring:
     web:
       pageable:
         max-page-size: 100
+  threads:
+    virtual:
+      enabled: true
   jpa:
     open-in-view: false
     hibernate:

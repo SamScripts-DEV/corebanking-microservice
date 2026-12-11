@@ -12,6 +12,9 @@ spring:
   jackson:
     deserialization:
       fail-on-unknown-properties: true
+  threads:
+    virtual:
+      enabled: true
   jpa:
     open-in-view: false
     hibernate:
