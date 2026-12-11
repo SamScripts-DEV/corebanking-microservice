@@ -4,6 +4,7 @@ snap() {
   local service container
   {
     echo "### ${label} $(date -Iseconds)"
+    echo "host loadavg $(cut -d ' ' -f 1-3 /proc/loadavg)"
     for service in customer-service account-service; do
       container="$(docker compose ps -q "${service}")"
       echo "${service} $(grep -E '^(nr_periods|nr_throttled|throttled_usec) ' \
